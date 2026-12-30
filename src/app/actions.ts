@@ -1,0 +1,71 @@
+"use server";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+
+const credentials = z.object({ email: z.email(), password: z.string().min(8).max(72) });
+const list = (max: number) => z.string().max(200).transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean)).pipe(z.array(z.string()).max(max));
+const profile = z.object({
+  username: z.string().regex(/^[a-z0-9_]{3,20}$/),
+  country: z.string().regex(/^([A-Z]{2})?$/),
+  languages: list(5),
+  interests: list(10),
+  bio: z.string().max(160),
+});
+const fail = (path: string, message: string): never => redirect(`${path}?message=${encodeURIComponent(message)}`);
+
+export async function startAsGuest(form: FormData) {
+  if (form.get("age") !== "on") fail("/start", "Please confirm that you are 18 or older.");
+  const supabase = await createClient();
+  let id = (await supabase.auth.getUser()).data.user?.id;
+  if (!id) {
+    const { data, error } = await supabase.auth.signInAnonymously();
+    if (error || !data.user) fail("/start", "Guest access failed. Please try again later.");
+    id = data.user!.id;
+  }
+  const { error } = await supabase.from("user_consents").insert({ user_id: id, terms_version: "draft", age_confirmed: true });
+  if (error && error.code !== "23505") fail("/start", "Could not save your confirmation.");
+  redirect("/profile");
+}
+
+export async function register(form: FormData) {
+  const input = credentials.safeParse(Object.fromEntries(form));
+  if (!input.success || form.get("age") !== "on") fail("/register", "Enter a valid email, a password of 8 or more characters, and confirm your age.");
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    ...input.data!,
+    options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` },
+  });
+  if (error) fail("/register", "Registration failed. Please try again.");
+  fail("/login", "Check your email to confirm your account.");
+}
+
+export async function login(form: FormData) {
+  const input = credentials.safeParse(Object.fromEntries(form));
+  if (!input.success) fail("/login", "Enter your email and password.");
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(input.data!);
+  if (error) fail("/login", "Email or password is incorrect.");
+  redirect("/profile");
+}
+
+export async function logout() {
+  await (await createClient()).auth.signOut();
+  redirect("/");
+}
+
+export async function saveProfile(form: FormData) {
+  const input = profile.safeParse(Object.fromEntries(form));
+  if (!input.success) fail("/profile", "Check the fields. Username: 3 to 20 lowercase letters, numbers or _.");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { error } = await supabase.from("profiles").update({
+    ...input.data!,
+    country: input.data!.country || null,
+    is_public: form.get("is_public") === "on",
+    updated_at: new Date().toISOString(),
+  }).eq("id", user.id);
+  if (error) fail("/profile", error.code === "23505" ? "That username is taken." : "Could not save your profile.");
+  fail("/profile", "Profile saved.");
+}
