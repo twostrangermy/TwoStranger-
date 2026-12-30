@@ -18,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <header className="border-b border-line">
             <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-5 py-4 text-sm">
               <Link href="/" className="mr-auto text-base font-bold">TwoStranger<span className="text-primary">.my</span></Link>
+              <Link href="/friends">Friends</Link>
               <Link href="/safety">Safety</Link>
               <Link href="/login">Log in</Link>
               <Link href="/register">Sign up</Link>
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="mr-auto">TwoStranger.my. For adults 18 and over.</span>
               <Link href="/privacy">Privacy</Link>
               <Link href="/terms">Terms</Link>
+              <Link href="/friends">Friends</Link>
               <Link href="/safety">Safety</Link>
             </div>
           </footer>
