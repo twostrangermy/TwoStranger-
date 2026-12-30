@@ -30,7 +30,6 @@ export default function Home() {
             <Link href="/start" className={`${button} bg-primary-strong text-white`}>Start chatting</Link>
             <Link href="/register" className={`${button} border border-line`}>Create an account</Link>
           </div>
-          <p className="mt-4 text-sm text-muted">Chat is still being built and is not open yet.</p>
         </div>
         <figure className="space-y-3">
           <p className="w-fit max-w-[80%] rounded-2xl rounded-bl-sm border border-line bg-surface px-4 py-3">Hi! What time is it where you are?</p>

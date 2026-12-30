@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 const credentials = z.object({ email: z.email(), password: z.string().min(8).max(72) });
 const list = (max: number) => z.string().max(200).transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean)).pipe(z.array(z.string()).max(max));
 const profile = z.object({
-  username: z.string().regex(/^[a-z0-9_]{3,20}$/),
+  username: z.string().regex(/^([a-z0-9_]{3,20})?$/),
   country: z.string().regex(/^([A-Z]{2})?$/),
   languages: list(5),
   interests: list(10),
@@ -25,7 +25,7 @@ export async function startAsGuest(form: FormData) {
   }
   const { error } = await supabase.from("user_consents").insert({ user_id: id, terms_version: "draft", age_confirmed: true });
   if (error && error.code !== "23505") fail("/start", "Could not save your confirmation.");
-  redirect("/profile");
+  redirect("/chat");
 }
 
 export async function register(form: FormData) {
@@ -62,6 +62,7 @@ export async function saveProfile(form: FormData) {
   if (!user) redirect("/login");
   const { error } = await supabase.from("profiles").update({
     ...input.data!,
+    username: input.data!.username || null,
     country: input.data!.country || null,
     is_public: form.get("is_public") === "on",
     updated_at: new Date().toISOString(),

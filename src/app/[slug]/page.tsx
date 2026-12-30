@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 
 const pages: Record<string, [string, string]> = {
-  chat: ["Chat", "Random chat is not open yet."],
   safety: ["Safety", "Do not share your address, passwords, bank details or private photos. Full safety guidance is still being written."],
   privacy: ["Privacy", "The privacy policy has not been written yet. It must be published before launch."],
   terms: ["Terms", "The terms of use have not been written yet. They must be published before launch."],

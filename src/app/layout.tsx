@@ -20,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/" className="mr-auto text-base font-bold">TwoStranger<span className="text-primary">.my</span></Link>
               <Link href="/safety">Safety</Link>
               <Link href="/login">Log in</Link>
+              <Link href="/register">Sign up</Link>
               <ThemeToggle />
             </nav>
           </header>
