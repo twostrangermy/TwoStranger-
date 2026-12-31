@@ -95,7 +95,7 @@ export function Chat({ me }: { me: Me }) {
     while (mine === run.current) {
       const { data, error } = await db.rpc("find_match", filters.current);
       if (mine !== run.current) return;
-      if (error) { setNote("Matching failed. Please try again."); setState("idle"); return; }
+      if (error) { setNote(`Cannot start: ${error.message}`); setState("idle"); return; }
       if (data) { sid.current = data; await connect(data, mine); return; }
       await new Promise((r) => setTimeout(r, 2000));
     }

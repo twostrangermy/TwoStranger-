@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Submit } from "@/components/submit";
+import { Control, Settings } from "./controls";
 import { createClient } from "@/lib/supabase/server";
 
 type Data = {
@@ -38,6 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {Object.entries(d.stats).map(([k, v]) => <div key={k} className="rounded-lg border border-line p-3"><dt className="text-sm text-muted">{k.replace("_", " ").replace("open ", "all ")}</dt><dd className="text-2xl font-bold">{v}</dd></div>)}
       </dl>
+      <Settings />
       <section>
         <h2 className="text-xl font-bold">Users</h2>
         <form className="my-3"><input name="q" defaultValue={q} placeholder="Search email, username or ID" className="w-full rounded-lg border border-line bg-surface px-3 py-2" /></form>
@@ -45,6 +47,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
           <div key={u.id} className="space-y-2 border-b border-line py-3">
             <p className="break-all">{u.email ?? "Guest"} {u.username} {u.country} <small className="text-muted">{u.id}</small>{u.banned && " (restricted)"}</p>
             <Actions id={u.id} />
+            <details><summary className="cursor-pointer text-sm">More (roles and permanent delete)</summary>
+              <div className="mt-2 flex flex-wrap gap-2"><Control act="make_admin" label="Make admin" target={u.id} /><Control act="remove_admin" label="Remove admin" target={u.id} /><Control act="delete_user" label="Delete forever" target={u.id} /></div>
+            </details>
           </div>
         ))}
       </section>
@@ -56,6 +61,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
             <pre className="my-2 overflow-x-auto text-xs">{JSON.stringify(r.evidence, null, 2)}</pre>
             <p className="mb-2 text-sm text-muted">Messages are supplied by the reporter and are not verified.</p>
             {r.reported && <Actions id={r.reported} />}
+            <div className="mt-2"><Control act="dismiss_report" label="Dismiss report" report={r.id} /></div>
           </details>
         ))}
       </section>
