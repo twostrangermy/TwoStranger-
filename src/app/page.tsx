@@ -29,7 +29,7 @@ export default function Home() {
   const jsonLd = { "@context": "https://schema.org", "@type": "WebSite", name: "TwoStranger.my", description: "Anonymous random text chat for adults in Malaysia, Bangladesh and worldwide." };
   return (
     <main className="mx-auto max-w-5xl overflow-hidden px-5">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([jsonLd, { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }]) }} />
       <section className="relative grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">
         <div aria-hidden className="orb -left-16 top-0 bg-primary" />
         <div aria-hidden className="orb -right-10 bottom-0 bg-sky-500" />

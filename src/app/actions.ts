@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 const credentials = z.object({ email: z.email(), password: z.string().min(8).max(72) });
 const list = (max: number) => z.string().max(200).transform((s) => s.split(",").map((x) => x.trim()).filter(Boolean)).pipe(z.array(z.string()).max(max));
 const profile = z.object({
+  display_name: z.string().trim().max(40),
   username: z.string().regex(/^([a-z0-9_]{3,20})?$/),
   country: z.string().regex(/^([A-Z]{2})?$/),
   languages: list(5),

@@ -9,6 +9,9 @@ const pages: Record<string, { title: string; sections: [string, string][] }> = {
     ["4. Chat", "Send text messages. Press Next for a new stranger or End to stop."],
     ["5. Keep in touch", "With an account you can save a chat. If both people had accounts when the chat started, you can add each other as friends and send private messages."],
   ] },
+  about: { title: "About us", sections: [["Who we are", "TwoStranger.my is a place for adults to meet new people through anonymous text chat, made with Malaysia and Bangladesh in mind and open worldwide."], ["What we care about", "Simple chat, control over what you share, and quick ways to block and report."]] },
+  help: { title: "Help", sections: [["No match yet?", "Someone else must be searching. Set country to Worldwide and language to Any."], ["Cannot add a friend", "Both people need to be logged in before the chat starts."], ["No sound", "Tap the screen once, check the sound button and your phone volume."], ["Install the app", "Open the menu and choose Install app."], ["Change your photo", "Open My profile and tap the picture."]] },
+  contact: { title: "Contact us", sections: [["Email", contact], ["When you write", "Tell us your account email and what happened. Never send your password. In an emergency contact local police."]] },
   safety: { title: "Safety", sections: [
     ["Protect yourself", "Never share your address, passwords, bank details or private photos. Never send money. A stranger may not be who they claim to be."],
     ["Meeting offline", "If you choose to meet, use a public place and tell someone you trust."],
@@ -16,9 +19,9 @@ const pages: Record<string, { title: string; sections: [string, string][] }> = {
   ] },
   privacy: { title: "Privacy Policy", sections: [
     ["Effective date", "31 December 2026. TwoStranger.my is for adults aged 18 and over."],
-    ["What we collect", "Email and password for accounts (the password is stored in hashed form). If you sign in with Google, we receive your email, name and picture link. Profile details you enter: username, country, language, interests, what you are looking for and bio. Your age confirmation. Who was matched with whom and when. Friend requests, blocks, private messages and chats you save."],
+    ["What we collect", "Email and password for accounts (the password is stored in hashed form). If you sign in with Google, we receive your email, name and picture link. Profile details you enter: username, country, language, interests, what you are looking for, bio, name and profile photo. Your age confirmation. Who was matched with whom and when. Friend requests, blocks, private messages and chats you save."],
     ["Random chats", "Our database does not store random chat messages unless you save the chat or report it. A report includes up to the last 20 messages. Your partner can copy or screenshot anything you send."],
-    ["Who can see it", "Your chat partner sees your country, language, interests and what you are looking for. Your username and bio are shown only if your profile is public. Authorised administrators can see account emails, profiles and reports, and have technical access to stored data."],
+    ["Who can see it", "Your chat partner sees your country, language, interests and what you are looking for. Your name, username, photo and bio are shown in chats only if your profile is public. Photo files are reachable by anyone who has their link. Authorised administrators can see account emails, profiles and reports, and have technical access to stored data."],
     ["Service providers", "Supabase (database, sign-in, real-time) and Vercel (hosting) process data for us, including technical data such as IP addresses, and may do so outside your country. We do not sell your data. Some pages show sponsored content that we add ourselves. We count clicks on it without recording who clicked; the sponsor’s own site has its own privacy rules."],
     ["Cookies", "We use cookies to keep you signed in and browser storage to remember your theme."],
     ["Keeping and deleting", `Data is currently kept until you ask us to delete it; there is no automatic expiry yet. You can delete your account from your profile page. To access or correct your data, email ${contact}. Some safety records may be kept where the law requires.`],
@@ -47,7 +50,7 @@ export default async function Info({ params }: { params: Promise<{ slug: string 
     <main className="mx-auto min-h-[60vh] max-w-2xl px-5 py-10">
       <h1 className="text-3xl font-bold">{page.title}</h1>
       {page.sections.map(([h, text]) => (
-        <section key={h} className="mt-6"><h2 className="font-semibold">{h}</h2><p className="mt-1 text-muted">{text}</p></section>
+        <section key={h} className="mt-6"><h2 className="font-semibold">{h}</h2><p className="mt-1 text-muted">{text === contact ? <a className="underline" href={`mailto:${contact}`}>{contact}</a> : text}</p></section>
       ))}
     </main>
   );

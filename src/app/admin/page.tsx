@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Submit } from "@/components/submit";
@@ -7,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 type Data = {
   stats: Record<string, number>;
-  users: { id: string; email: string | null; username: string | null; country: string | null; banned: boolean }[];
+  users: { id: string; avatar_url: string | null; email: string | null; username: string | null; country: string | null; banned: boolean }[];
   reports: { id: number; reported: string; reason: string; evidence: unknown; created_at: string }[];
   logs: { action: string; target: string; created_at: string }[];
 };
@@ -47,10 +48,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
         <form className="my-3"><input name="q" defaultValue={q} placeholder="Search email, username or ID" className="w-full rounded-lg border border-line bg-surface px-3 py-2" /></form>
         {d.users.map((u) => (
           <div key={u.id} className="space-y-2 border-b border-line py-3">
+            {u.avatar_url && <Image unoptimized src={u.avatar_url} alt="" width={48} height={48} referrerPolicy="no-referrer" className="size-12 rounded-full object-cover" />}
             <p className="break-all">{u.email ?? "Guest"} {u.username} {u.country} <small className="text-muted">{u.id}</small>{u.banned && " (restricted)"}</p>
             <Actions id={u.id} />
             <details><summary className="cursor-pointer text-sm">More (roles and permanent delete)</summary>
-              <div className="mt-2 flex flex-wrap gap-2"><Control act="make_admin" label="Make admin" target={u.id} /><Control act="remove_admin" label="Remove admin" target={u.id} /><Control act="delete_user" label="Delete forever" target={u.id} /></div>
+              <div className="mt-2 flex flex-wrap gap-2"><Control act="remove_photo" label="Remove photo" target={u.id} /><Control act="make_admin" label="Make admin" target={u.id} /><Control act="remove_admin" label="Remove admin" target={u.id} /><Control act="delete_user" label="Delete forever" target={u.id} /></div>
             </details>
           </div>
         ))}

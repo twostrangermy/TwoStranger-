@@ -6,14 +6,14 @@ import { Menu } from "@/components/menu";
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Select } from "@/components/select";
-import { countries, interests, languages } from "@/lib/options";
+import { countries, flag, interests, languages } from "@/lib/options";
 import { clock, icebreakers, intents, isBlocked } from "@/lib/safety";
 import { play, toggleMute } from "@/lib/sound";
 import { Sponsor } from "@/components/sponsor";
 import { createClient } from "@/lib/supabase/client";
 
 type Msg = { mine: boolean; text: string; at: string; seen?: boolean };
-type Partner = { name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[]; looking_for: string | null };
+type Partner = { avatar: string | null; name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[]; looking_for: string | null };
 export type Me = { country?: string | null; languages?: string[]; interests?: string[]; looking_for?: string | null };
 const btn = "rounded-lg border border-line px-3 py-2 disabled:opacity-40";
 const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -95,6 +95,7 @@ export function Chat({ me }: { me: Me }) {
   }
 
   async function search() {
+    setState("searching");
     await drop();
     const mine = run.current;
     sid.current = "";
@@ -187,9 +188,9 @@ export function Chat({ me }: { me: Me }) {
   return (
     <main className="fixed inset-0 z-30 mx-auto flex max-w-lg flex-col bg-bg">
       <header className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2">
-        <Link href="/" aria-label="Home"><Image src="/logo.png" alt="" width={40} height={40} /></Link>
+        <Link href="/" aria-label="Home"><Image unoptimized={!!(matched && partner?.avatar)} referrerPolicy="no-referrer" src={(matched && partner?.avatar) || "/logo.png"} alt="" width={40} height={40} className={`size-10 object-cover ${matched && partner?.avatar ? "rounded-full" : ""}`} /></Link>
         <div className="mr-auto min-w-0">
-          <p className="truncate font-semibold">{matched ? partner?.name ?? "Stranger" : "TwoStranger.my"}</p>
+          <p className="truncate font-semibold">{matched ? `${flag(partner?.country)} ${partner?.name ?? "Stranger"}` : "TwoStranger.my"}</p>
           <p className="truncate text-xs text-muted">{state === "chatting" ? typing ? <span className="text-primary">typing...</span> : <><span className="text-success">●</span> Online{country ? ` from ${country}` : ""}</> : state === "ended" ? "Disconnected" : state === "searching" ? "Searching..." : "Ready to chat"}</p>
         </div>
         {matched && <button type="button" aria-label="Add friend" disabled={busy || asked} className={`rounded-full border border-line p-2.5 transition active:scale-90 disabled:opacity-40 ${messages.length >= 8 && !asked ? "animate-pulse bg-primary-strong text-white" : ""}`} onClick={addFriend}><UserPlus className="size-5" /></button>}
@@ -223,7 +224,7 @@ export function Chat({ me }: { me: Me }) {
         )}
         {state === "searching" && (
           <div className="py-16 text-center">
-            <Image src="/logo.png" alt="" width={96} height={96} className="mx-auto animate-pulse" />
+            <Image src="/logo.png" alt="" width={80} height={80} className="mx-auto animate-pulse" />
             <p className="my-4">Finding a stranger...</p>
             <button className={btn} onClick={async () => { await drop(); setState("idle"); }}>Cancel</button>
           </div>
@@ -248,10 +249,9 @@ export function Chat({ me }: { me: Me }) {
           <p className="rounded-lg border border-line p-3">To continue, <Link className="underline" href="/login" target="_blank">log in</Link> or <Link className="underline" href="/register" target="_blank">create an account</Link> in the new tab, then come back and press the button again.</p>
         )}
       </div>
-      {matched && (
+      {state !== "idle" && (
         <footer className="bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <div className="mb-2 flex gap-2 text-sm">
-            <button className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-primary/20 py-2 font-semibold" onClick={search}><SkipForward className="size-4" />Next</button>
+          {matched && <div className="mb-2 flex justify-end gap-2 text-sm">
             <button className={`${btn} rounded-full`} onClick={() => once(async () => { await drop(); setState("ended"); })} disabled={busy || state === "ended"}>End</button>
             <button aria-label="Save chat" className={`${btn} rounded-full`} onClick={() => once(save)} disabled={busy || !messages.length}><Save className="size-4" /></button>
             <button aria-label="Block" className={`${btn} rounded-full`} disabled={busy} onClick={() => once(() => act("block"))}><Ban className="size-4" /></button>
@@ -261,23 +261,23 @@ export function Chat({ me }: { me: Me }) {
                 {["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => <option key={r}>{r}</option>)}
               </select>
             </label>
-          </div>
+          </div>}
           {state === "chatting" && !messages.some((m) => m.mine) && (
-            <div className="mb-2 no-scrollbar flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
+            <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
               {icebreakers.map((t) => <button key={t} type="button" className={`${btn} rounded-full`} onClick={() => deliver(t)}>{t}</button>)}
             </div>
           )}
-          {state === "chatting" && (
-            <form onSubmit={send} className="flex gap-2">
-              <input name="text" maxLength={500} autoComplete="off" aria-label="Message" placeholder="Type a message" className="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2"
-                onChange={() => {
+          <form onSubmit={send} className="flex gap-2">
+            <button type="button" className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={state === "searching"} onClick={search}><SkipForward className="size-4" />Next</button>
+            <input name="text" maxLength={500} autoComplete="off" aria-label="Message" disabled={state !== "chatting"} placeholder={state === "chatting" ? "Type a message" : state === "searching" ? "Connecting..." : "Chat ended"}
+              className="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2 disabled:opacity-50"
+              onChange={() => {
                 if (clock() - typed.current < 1200) return;
                 typed.current = clock();
                 channel.current?.send({ type: "broadcast", event: "typing", payload: {} });
               }} />
-              <button className="rounded-full bg-primary-strong px-4 text-white">Send</button>
-            </form>
-          )}
+            <button disabled={state !== "chatting"} className="rounded-full bg-primary-strong px-4 text-white disabled:opacity-40">Send</button>
+          </form>
         </footer>
       )}
     </main>

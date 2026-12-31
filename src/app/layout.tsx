@@ -1,9 +1,10 @@
 import { siteUrl } from "@/lib/site";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { ThemeProvider } from "next-themes";
 import Image from "next/image";
 import { Background } from "@/components/app-tools";
+import { HomeOnly } from "@/components/home-only";
 import { Menu } from "@/components/menu";
 import "@fontsource-variable/inter";
 import "./globals.css";
@@ -15,10 +16,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: title, template: "%s | TwoStranger.my" },
   description,
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
   keywords: ["random chat", "anonymous chat", "chat with strangers", "Malaysia chat", "Bangladesh chat"],
   openGraph: { title, description, siteName: "TwoStranger.my", type: "website", images: [{ url: "/og.png", width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
 };
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f8fafc" }, { media: "(prefers-color-scheme: dark)", color: "#111318" }] };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -33,14 +37,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </nav>
           </header>
           {children}
+          <HomeOnly>
           <footer className="border-t border-line">
             <div className="mx-auto flex max-w-5xl flex-wrap gap-5 px-5 py-8 text-sm text-muted">
               <span className="mr-auto">TwoStranger.my. For adults 18 and over.</span>
               <Link href="/privacy">Privacy</Link>
               <Link href="/terms">Terms</Link>
               <Link href="/safety">Safety</Link>
+              <Link href="/about">About us</Link>
+              <Link href="/help">Help</Link>
+              <Link href="/contact">Contact</Link>
             </div>
           </footer>
+          </HomeOnly>
         </ThemeProvider>
       </body>
     </html>
