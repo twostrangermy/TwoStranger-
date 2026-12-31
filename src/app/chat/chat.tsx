@@ -1,4 +1,5 @@
 "use client";
+import { Ban, Flag, Save, SkipForward, UserPlus, Volume2, VolumeX, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Menu } from "@/components/menu";
@@ -30,6 +31,9 @@ export function Chat({ me }: { me: Me }) {
   const run = useRef(0);
   const sent = useRef(0);
   const [busy, setBusy] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [prefs, setPrefs] = useState<Me & { want?: string | null }>(me);
   const lock = useRef(false);
   const typed = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -72,7 +76,7 @@ export function Chat({ me }: { me: Me }) {
       .on("broadcast", { event: "typing" }, () => {
         setTyping(true); play("typing");
         clearTimeout(typingTimer.current);
-        typingTimer.current = setTimeout(() => setTyping(false), 2500);
+        typingTimer.current = setTimeout(() => setTyping(false), 4000);
       })
       .on("broadcast", { event: "seen" }, () => setMessages((m) => m.map((x) => (x.mine ? { ...x, seen: true } : x))))
       .on("broadcast", { event: "bye" }, over)
@@ -83,7 +87,10 @@ export function Chat({ me }: { me: Me }) {
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") { setState("chatting"); setNote("Waiting for stranger to connect..."); c.track({}); }
-        if (status === "CHANNEL_ERROR") setNote("Connection problem. Press Next to try again.");
+        if (status === "CHANNEL_ERROR") {
+          setNote("Reconnecting...");
+          db.from("chat_sessions").select("ended_at").eq("id", id).single().then(({ data }) => { if (data?.ended_at) { setNote(""); over(); } });
+        }
       });
   }
 
@@ -92,6 +99,7 @@ export function Chat({ me }: { me: Me }) {
     const mine = run.current;
     sid.current = "";
     setPartner(null);
+    setAsked(false);
     setMessages([]); setNote(""); setTyping(false); setNeedLogin(false); setState("searching");
     while (mine === run.current) {
       const { data, error } = await db.rpc("find_match", filters.current);
@@ -112,6 +120,7 @@ export function Chat({ me }: { me: Me }) {
     if (!text || !channel.current || clock() - sent.current < 700) return false;
     if (isBlocked(text)) { setNote("Links, phone numbers and abusive words are not allowed."); return false; }
     sent.current = clock();
+    typed.current = 0;
     if ((await channel.current.send({ type: "broadcast", event: "msg", payload: { text } })) !== "ok") { setNote("Message not sent."); return false; }
     setNote("");
     setMessages((m) => [...m, { mine: true, text, at: now() }]);
@@ -164,7 +173,15 @@ export function Chat({ me }: { me: Me }) {
     const { data } = await db.auth.getUser();
     if (data.user) await db.from("profiles").update({ country: mine, languages: lang ? [lang] : [], interests: interest ? [interest] : [], looking_for }).eq("id", data.user.id);
     filters.current = { my_country: mine, want_country: get("want"), my_lang: lang };
+    setPrefs({ country: mine, want: filters.current.want_country, languages: lang ? [lang] : [], interests: interest ? [interest] : [], looking_for });
     search();
+  }
+
+  const saved = [countries.find(([v]) => v === prefs.country)?.[1], prefs.languages?.[0], prefs.interests?.[0], intents.find(([v]) => v === prefs.looking_for)?.[1]].filter(Boolean);
+  const lastMine = messages.map((m) => m.mine).lastIndexOf(true);
+  async function addFriend() {
+    setAsked(true);
+    await once(() => act("friend"));
   }
 
   return (
@@ -173,9 +190,10 @@ export function Chat({ me }: { me: Me }) {
         <Link href="/" aria-label="Home"><Image src="/logo.png" alt="" width={40} height={40} /></Link>
         <div className="mr-auto min-w-0">
           <p className="truncate font-semibold">{matched ? partner?.name ?? "Stranger" : "TwoStranger.my"}</p>
-          <p className="truncate text-xs text-muted">{state === "chatting" ? <><span className="text-success">●</span> Online{country ? ` from ${country}` : ""}</> : state === "ended" ? "Disconnected" : state === "searching" ? "Searching..." : "Ready to chat"}</p>
+          <p className="truncate text-xs text-muted">{state === "chatting" ? typing ? <span className="text-primary">typing...</span> : <><span className="text-success">●</span> Online{country ? ` from ${country}` : ""}</> : state === "ended" ? "Disconnected" : state === "searching" ? "Searching..." : "Ready to chat"}</p>
         </div>
-        <button type="button" aria-label="Sound on or off" className="p-2 text-xs text-muted" onClick={() => setNote(toggleMute() ? "Sound off" : "Sound on")}>Sound</button>
+        {matched && <button type="button" aria-label="Add friend" disabled={busy || asked} className={`rounded-full border border-line p-2.5 transition active:scale-90 disabled:opacity-40 ${messages.length >= 8 && !asked ? "animate-pulse bg-primary-strong text-white" : ""}`} onClick={addFriend}><UserPlus className="size-5" /></button>}
+        <button type="button" aria-label={muted ? "Turn sound on" : "Turn sound off"} className="rounded-full border border-line p-2.5 transition active:scale-90" onClick={() => setMuted(toggleMute())}>{muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</button>
         <Menu />
       </header>
       {matched && partner && (
@@ -189,11 +207,17 @@ export function Chat({ me }: { me: Me }) {
         {state === "idle" && (
           <form className="space-y-4" onSubmit={begin}>
             <h1 className="text-2xl font-bold">Meet a stranger</h1>
-            <Select name="mine" label="Your country" options={countries} value={me.country ?? undefined} empty="Prefer not to say" />
-            <Select name="want" label="Match with country" options={countries} empty="Worldwide" />
-            <Select name="lang" label="Language" options={languages} value={me.languages?.[0]} />
-            <Select name="interest" label="Your interest" options={interests} value={me.interests?.[0]} empty="None" />
-            <Select name="intent" label="Looking for" options={intents} value={me.looking_for ?? undefined} empty="Not sure yet" />
+            {saved.length > 0 && <div className="flex flex-wrap gap-2">{saved.map((t) => <span key={t} className="rounded-full bg-primary/15 px-3 py-1 text-sm">{t}</span>)}</div>}
+            <details open={saved.length === 0} className="rounded-2xl border border-line bg-surface p-4">
+              <summary className="cursor-pointer font-semibold">Change my preferences</summary>
+              <div className="mt-3 space-y-3">
+                <Select name="mine" label="Your country" options={countries} value={prefs.country ?? undefined} empty="Prefer not to say" />
+                <Select name="want" label="Match with country" options={countries} value={prefs.want ?? undefined} empty="Worldwide" />
+                <Select name="lang" label="Language" options={languages} value={prefs.languages?.[0]} />
+                <Select name="interest" label="Your interest" options={interests} value={prefs.interests?.[0]} empty="None" />
+                <Select name="intent" label="Looking for" options={intents} value={prefs.looking_for ?? undefined} empty="Not sure yet" />
+              </div>
+            </details>
             <button className="w-full rounded-full bg-primary-strong py-3 font-semibold text-white">Start chat</button>
           </form>
         )}
@@ -205,11 +229,19 @@ export function Chat({ me }: { me: Me }) {
           </div>
         )}
         {matched && messages.map((m, i) => (
-          <p key={i} className={`w-fit max-w-[85%] break-words rounded-2xl px-3 py-2 ${m.mine ? "ml-auto rounded-br-sm bg-primary-strong text-white" : "rounded-bl-sm bg-surface"}`}>{m.text} <small className="opacity-70">{m.at}{m.mine && (m.seen ? " ✓✓ Seen" : " ✓")}</small></p>
+          <div key={i} className={m.mine ? "text-right" : ""}>
+            <p className={`inline-block max-w-[85%] break-words rounded-2xl px-3 py-2 text-left ${m.mine ? "rounded-br-sm bg-primary-strong text-white" : "rounded-bl-sm bg-surface"}`}>{m.text} <small className="opacity-60">{m.at}</small></p>
+            {i === lastMine && <p className="pr-1 text-xs text-muted">{m.seen ? "Seen" : "Sent"}</p>}
+          </div>
         ))}
         {typing && <p className="w-fit animate-pulse rounded-2xl bg-surface px-3 py-2 text-muted">typing •••</p>}
         <div ref={end} />
-        {state === "ended" && <p className="text-center text-muted">Chat ended.</p>}
+        {state === "chatting" && messages.length >= 8 && !asked && (
+          <div className="rise flex items-center gap-2 rounded-2xl border border-line bg-surface p-3 text-sm"><span className="flex-1">Enjoying the chat? Send a friend request.</span><button className="rounded-full bg-primary-strong px-3 py-1.5 font-semibold text-white" onClick={addFriend}>Add friend</button><button aria-label="Not now" onClick={() => setAsked(true)}><X className="size-4" /></button></div>
+        )}
+        {state === "ended" && (
+          <div className="rise space-y-3 py-6 text-center"><p className="text-muted">The stranger has left or the chat ended.</p><button className="inline-flex items-center gap-2 rounded-full bg-primary-strong px-7 py-3 font-semibold text-white" onClick={search}><SkipForward className="size-5" />Next stranger</button></div>
+        )}
         {note && <p role="status" className="text-center text-sm text-muted">{note}</p>}
         {busy && <p role="status" className="animate-pulse text-center text-sm text-muted">Please wait...</p>}
         {needLogin && (
@@ -217,21 +249,21 @@ export function Chat({ me }: { me: Me }) {
         )}
       </div>
       {matched && (
-        <footer className="border-t border-line bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          
-          <div className="mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
-            <button className={btn} onClick={search}>Next</button>
-            <button className={btn} onClick={() => once(async () => { await drop(); setState("ended"); })} disabled={busy || state === "ended"}>End</button>
-            <button className={btn} onClick={() => once(save)} disabled={busy || !messages.length}>Save</button>
-            <button className={btn} disabled={busy} onClick={() => once(() => act("friend"))}>Add friend</button>
-            <button className={btn} disabled={busy} onClick={() => once(() => act("block"))}>Block</button>
-            <select aria-label="Report" value="" className={`${btn} bg-surface`} onChange={(e) => act("report", e.target.value)}>
-              <option value="" disabled>Report</option>
-              {["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => <option key={r}>{r}</option>)}
-            </select>
+        <footer className="bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div className="mb-2 flex gap-2 text-sm">
+            <button className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-primary/20 py-2 font-semibold" onClick={search}><SkipForward className="size-4" />Next</button>
+            <button className={`${btn} rounded-full`} onClick={() => once(async () => { await drop(); setState("ended"); })} disabled={busy || state === "ended"}>End</button>
+            <button aria-label="Save chat" className={`${btn} rounded-full`} onClick={() => once(save)} disabled={busy || !messages.length}><Save className="size-4" /></button>
+            <button aria-label="Block" className={`${btn} rounded-full`} disabled={busy} onClick={() => once(() => act("block"))}><Ban className="size-4" /></button>
+            <label className={`${btn} relative rounded-full`}><Flag className="size-4" />
+              <select aria-label="Report" value="" className="absolute inset-0 opacity-0" onChange={(e) => act("report", e.target.value)}>
+                <option value="" disabled>Report...</option>
+                {["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </label>
           </div>
           {state === "chatting" && !messages.some((m) => m.mine) && (
-            <div className="mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
+            <div className="mb-2 no-scrollbar flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
               {icebreakers.map((t) => <button key={t} type="button" className={`${btn} rounded-full`} onClick={() => deliver(t)}>{t}</button>)}
             </div>
           )}
@@ -239,7 +271,7 @@ export function Chat({ me }: { me: Me }) {
             <form onSubmit={send} className="flex gap-2">
               <input name="text" maxLength={500} autoComplete="off" aria-label="Message" placeholder="Type a message" className="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2"
                 onChange={() => {
-                if (clock() - typed.current < 2000) return;
+                if (clock() - typed.current < 1200) return;
                 typed.current = clock();
                 channel.current?.send({ type: "broadcast", event: "typing", payload: {} });
               }} />

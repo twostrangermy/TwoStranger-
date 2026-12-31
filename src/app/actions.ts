@@ -11,6 +11,7 @@ const profile = z.object({
   languages: list(5),
   interests: list(10),
   bio: z.string().max(160),
+  looking_for: z.enum(["", "friendship", "chat", "relationship"]),
 });
 const fail = (path: string, message: string): never => redirect(`${path}?message=${encodeURIComponent(message)}`);
 
@@ -65,6 +66,7 @@ export async function saveProfile(form: FormData) {
     ...input.data!,
     username: input.data!.username || null,
     country: input.data!.country || null,
+    looking_for: input.data!.looking_for || null,
     is_public: form.get("is_public") === "on",
     updated_at: new Date().toISOString(),
   }).eq("id", user.id);

@@ -43,7 +43,7 @@ function Conversation() {
         .on("broadcast", { event: "typing" }, () => {
           setTyping(true); play("typing");
           clearTimeout(timer);
-          timer = setTimeout(() => setTyping(false), 2500);
+          timer = setTimeout(() => setTyping(false), 4000);
         })
         .subscribe((status) => { if (status === "SUBSCRIBED") c.track({}); });
     })();
@@ -71,7 +71,8 @@ function Conversation() {
       <div className="mt-2 h-[55vh] space-y-2 overflow-y-auto rounded-lg border border-line p-3">
         {messages.map((m) => (
           <p key={m.id} className={`w-fit max-w-[85%] break-words rounded-2xl px-3 py-2 ${m.sender !== id ? "ml-auto bg-primary-strong text-white" : "bg-surface"}`}>
-            {m.body} <small className="opacity-70">{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}{m.sender !== id && (m.read_at ? " ✓✓ Seen" : " ✓")}</small>
+            {m.body} <small className="opacity-70">{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+            {m === [...messages].reverse().find((x) => x.sender !== id) && <span className="block text-right text-xs opacity-70">{m.read_at ? "Seen" : "Sent"}</span>}
           </p>
         ))}
         {typing && <p className="animate-pulse text-sm text-muted">typing •••</p>}
@@ -79,7 +80,7 @@ function Conversation() {
       {error && <p role="status" className="mt-2">{error}</p>}
       <form onSubmit={send} className="mt-3 flex gap-2">
         <input name="body" maxLength={500} autoComplete="off" aria-label="Message" onChange={(e) => {
-          if (e.timeStamp - typed.current < 2000) return;
+          if (e.timeStamp - typed.current < 1200) return;
           typed.current = e.timeStamp;
           room.current?.send({ type: "broadcast", event: "typing", payload: {} });
         }} className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3" />

@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   if (error) notFound();
   const d = data as Data;
   return (
-    <main className="mx-auto max-w-3xl space-y-8 px-5 py-8">
+    <main className="admin mx-auto max-w-3xl space-y-8 px-5 py-8">
       <h1 className="text-3xl font-bold">Admin</h1>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {Object.entries(d.stats).map(([k, v]) => <div key={k} className="rounded-lg border border-line p-3"><dt className="text-sm text-muted">{k.replace("_", " ").replace("open ", "all ")}</dt><dd className="text-2xl font-bold">{v}</dd></div>)}

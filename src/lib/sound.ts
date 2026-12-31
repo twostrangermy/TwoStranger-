@@ -24,3 +24,8 @@ export const toggleMute = () => {
     return !muted;
   } catch { return false; }
 };
+
+// Browsers only allow sound after a tap, so unlock audio on the first one.
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", () => { try { audio ??= new AudioContext(); void audio.resume(); } catch {} }, { once: true });
+}
