@@ -16,8 +16,10 @@ export default async function Page({ searchParams }: Search) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: p } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-  const { data: saved } = await supabase.from("saved_chats").select("id, created_at, messages").eq("user_id", user.id).order("id", { ascending: false }).limit(10);
+  const [{ data: p }, { data: saved }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase.from("saved_chats").select("id, created_at, messages").eq("user_id", user.id).order("id", { ascending: false }).limit(10),
+  ]);
   return (
     <>
       <div className="mx-auto max-w-md px-5 pt-5">
