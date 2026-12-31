@@ -37,3 +37,11 @@ body { background: var(--bg); color: var(--fg); }
 }
 @keyframes drift { to { transform: translate(40px, 30px) scale(1.2); } }
 @keyframes shine { to { background-position: 200% 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu-fade { animation: fade .2s ease both; }
+  .menu-slide { animation: slide .32s cubic-bezier(.22, 1, .36, 1) both; }
+  .menu-item { animation: rise .4s ease both; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes slide { from { transform: translateX(100%); } }

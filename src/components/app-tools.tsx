@@ -1,11 +1,13 @@
 "use client";
+import { BellRing, Download, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { play } from "@/lib/sound";
 import { createClient } from "@/lib/supabase/client";
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
 let installEvent: InstallEvent | null = null;
-const item = "rounded-lg px-3 py-3 text-left hover:bg-surface";
+const item = "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:bg-surface active:scale-95";
+const badge = "rounded-xl bg-primary/15 p-2 text-primary";
 
 export function Background() {
   const [notice, setNotice] = useState("");
@@ -52,9 +54,9 @@ export function AppActions() {
   }
   return (
     <div className="flex flex-col" onClick={(e) => e.stopPropagation()}>
-      <button className={item} onClick={install}>Install app</button>
-      <button className={item} onClick={notify}>Turn on notifications</button>
-      <button className={item} onClick={share}>Share with friends</button>
+      <button className={item} onClick={install}><span className={badge}><Download className="size-4" /></span>Install app</button>
+      <button className={item} onClick={notify}><span className={badge}><BellRing className="size-4" /></span>Turn on notifications</button>
+      <button className={item} onClick={share}><span className={badge}><Share2 className="size-4" /></span>Share with friends</button>
       {note && <p role="status" className="px-3 text-sm text-muted">{note}</p>}
     </div>
   );
