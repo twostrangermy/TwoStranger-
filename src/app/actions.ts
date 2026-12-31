@@ -14,6 +14,7 @@ const profile = z.object({
   bio: z.string().max(160),
   looking_for: z.enum(["", "friendship", "chat", "relationship"]),
 });
+const captcha = (form: FormData) => String(form.get("cf-turnstile-response") ?? "") || undefined;
 const fail = (path: string, message: string): never => redirect(`${path}?message=${encodeURIComponent(message)}`);
 
 export async function startAsGuest(form: FormData) {
@@ -21,7 +22,7 @@ export async function startAsGuest(form: FormData) {
   const supabase = await createClient();
   let id = (await supabase.auth.getUser()).data.user?.id;
   if (!id) {
-    const { data, error } = await supabase.auth.signInAnonymously();
+    const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken: captcha(form) } });
     if (error || !data.user) fail("/start", "Guest access failed. Please try again later.");
     id = data.user!.id;
   }
@@ -36,7 +37,7 @@ export async function register(form: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     ...input.data!,
-    options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` },
+    options: { captchaToken: captcha(form), emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` },
   });
   if (error) fail("/register", `Registration failed: ${error.message}`);
   if (data.session) redirect("/profile");
@@ -47,7 +48,7 @@ export async function login(form: FormData) {
   const input = credentials.safeParse(Object.fromEntries(form));
   if (!input.success) fail("/login", "Enter your email and password.");
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(input.data!);
+  const { error } = await supabase.auth.signInWithPassword({ ...input.data!, options: { captchaToken: captcha(form) } });
   if (error) fail("/login", error.code === "email_not_confirmed" ? "Confirm your email first." : "Email or password is incorrect.");
   redirect("/profile");
 }
@@ -78,7 +79,7 @@ export async function saveProfile(form: FormData) {
 export async function forgot(form: FormData) {
   const email = z.email().safeParse(form.get("email"));
   if (email.success) {
-    await (await createClient()).auth.resetPasswordForEmail(email.data, { redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=reset` });
+    await (await createClient()).auth.resetPasswordForEmail(email.data, { captchaToken: captcha(form), redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=reset` });
   }
   fail("/forgot-password", "If that account exists, a reset link has been sent.");
 }

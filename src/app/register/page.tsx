@@ -1,3 +1,4 @@
+import { Captcha } from "@/components/captcha";
 import Link from "next/link";
 import { Google } from "@/components/google";
 import { register } from "@/app/actions";
@@ -9,6 +10,7 @@ export default async function Page({ searchParams }: Search) {
       <Google />
       <Credentials />
       <Age />
+      <Captcha />
       <p>Already registered? <Link className="underline" href="/login">Log in</Link></p>
     </Form>
   );

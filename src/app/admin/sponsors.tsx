@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
+import { Select } from "@/components/select";
 import { imageUrl, type Ad } from "@/components/sponsor";
 import { createClient } from "@/lib/supabase/client";
 
@@ -47,7 +48,7 @@ export function Sponsors() {
       <h2 className="text-xl font-bold">Sponsors</h2>
       <p className="text-sm text-muted">Home (native) image: 1200 × 628 px. Chat banner image: 600 × 600 px square. JPG, PNG or WebP, under 1 MB.</p>
       <form onSubmit={add} className="space-y-2">
-        <select name="placement" className={field}><option value="native">Home page (native)</option><option value="banner">Chat pages (small banner)</option></select>
+        <Select name="placement" label="Where to show" noEmpty options={[["native", "Home page (native)"], ["banner", "Chat pages (banner)"]]} />
         <input type="file" name="image" required accept="image/jpeg,image/png,image/webp" className={field} onChange={(e) => setPreview(e.target.files?.[0] ? URL.createObjectURL(e.target.files[0]) : "")} />
         {preview && <Image unoptimized src={preview} alt="Preview" width={300} height={200} className="h-32 w-auto rounded-lg" />}
         <input name="title" required maxLength={80} placeholder="Title" className={field} />

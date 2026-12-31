@@ -255,12 +255,7 @@ export function Chat({ me }: { me: Me }) {
             <button className={`${btn} rounded-full`} onClick={() => once(async () => { await drop(); setState("ended"); })} disabled={busy || state === "ended"}>End</button>
             <button aria-label="Save chat" className={`${btn} rounded-full`} onClick={() => once(save)} disabled={busy || !messages.length}><Save className="size-4" /></button>
             <button aria-label="Block" className={`${btn} rounded-full`} disabled={busy} onClick={() => once(() => act("block"))}><Ban className="size-4" /></button>
-            <label className={`${btn} relative rounded-full`}><Flag className="size-4" />
-              <select aria-label="Report" value="" className="absolute inset-0 opacity-0" onChange={(e) => act("report", e.target.value)}>
-                <option value="" disabled>Report...</option>
-                {["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => <option key={r}>{r}</option>)}
-              </select>
-            </label>
+            <Select name="report" label="Report" noEmpty icon={<Flag className="size-4" />} options={["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => [r, r])} onPick={(r) => act("report", r)} />
           </div>}
           {state === "chatting" && !messages.some((m) => m.mine) && (
             <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
