@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Sponsor } from "@/components/sponsor";
 import { createClient } from "@/lib/supabase/client";
 
 type Friend = { id: string; username: string | null; status: "friend" | "incoming" | "outgoing"; unread: number };
@@ -30,6 +31,7 @@ export default function Page() {
 
   return (
     <main className="mx-auto min-h-[60vh] max-w-md px-5 py-10">
+      <Sponsor placement="banner" />
       <h1 className="text-3xl font-bold">Friends</h1>
       {list === null && <p className="mt-4 text-muted">Loading...</p>}
       {list?.length === 0 && <p className="mt-4 text-muted">No friends yet. Log in, start a chat and press Add friend.</p>}

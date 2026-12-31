@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Submit } from "@/components/submit";
 import { Control, Settings } from "./controls";
+import { Sponsors } from "./sponsors";
 import { createClient } from "@/lib/supabase/server";
 
 type Data = {
@@ -40,6 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
         {Object.entries(d.stats).map(([k, v]) => <div key={k} className="rounded-lg border border-line p-3"><dt className="text-sm text-muted">{k.replace("_", " ").replace("open ", "all ")}</dt><dd className="text-2xl font-bold">{v}</dd></div>)}
       </dl>
       <Settings />
+      <Sponsors />
       <section>
         <h2 className="text-xl font-bold">Users</h2>
         <form className="my-3"><input name="q" defaultValue={q} placeholder="Search email, username or ID" className="w-full rounded-lg border border-line bg-surface px-3 py-2" /></form>

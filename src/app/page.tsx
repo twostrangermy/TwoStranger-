@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Sponsor } from "@/components/sponsor";
 import { HeroChat } from "@/components/hero-chat";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -44,6 +45,7 @@ export default function Home() {
         <HeroChat />
       </section>
       <Cards title="How it works" items={steps} numbered />
+      <Sponsor placement="native" />
       <Cards title="What you can do" items={features} />
       <Cards title="Advice for a good chat" items={tips} />
       <section className="py-12">

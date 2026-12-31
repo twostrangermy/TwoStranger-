@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { play } from "@/lib/sound";
+import { Sponsor } from "@/components/sponsor";
 import { createClient } from "@/lib/supabase/client";
 
 type Message = { id: number; sender: string; body: string; created_at: string; read_at: string | null };
@@ -64,6 +65,7 @@ function Conversation() {
 
   return (
     <main className="mx-auto max-w-2xl px-5 py-8">
+      <Sponsor placement="banner" />
       <Link href="/friends" className="underline">Back to friends</Link>
       <p className="mt-3 text-sm text-muted">{online ? <><span className="text-success">●</span> Online in this chat</> : "Not in this chat right now"}</p>
       <div className="mt-2 h-[55vh] space-y-2 overflow-y-auto rounded-lg border border-line p-3">

@@ -8,6 +8,7 @@ import { Select } from "@/components/select";
 import { countries, interests, languages } from "@/lib/options";
 import { clock, icebreakers, intents, isBlocked } from "@/lib/safety";
 import { play, toggleMute } from "@/lib/sound";
+import { Sponsor } from "@/components/sponsor";
 import { createClient } from "@/lib/supabase/client";
 
 type Msg = { mine: boolean; text: string; at: string; seen?: boolean };
@@ -183,6 +184,7 @@ export function Chat({ me }: { me: Me }) {
           {partner.bio && <p className="w-full text-muted">{partner.bio}</p>}
         </div>
       )}
+      <Sponsor placement="banner" />
       <div className="flex-1 space-y-2 overflow-y-auto p-3">
         {state === "idle" && (
           <form className="space-y-4" onSubmit={begin}>
