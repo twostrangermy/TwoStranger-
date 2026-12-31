@@ -20,12 +20,16 @@ export function Background() {
     let last: number | null = null;
     const check = async () => {
       const user = (await db.auth.getSession()).data.session?.user;
-      if (!user || user.is_anonymous) return;
+      if (!user || user.is_anonymous) {
+        // Logged out: this device must stop receiving the previous account's alerts.
+        await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription().then((s) => s?.unsubscribe());
+        return;
+      }
       const { data } = await db.rpc("friends_list");
       const count = ((data ?? []) as { status: string; unread: number }[]).reduce((n, r) => n + Number(r.unread) + (r.status === "incoming" ? 1 : 0), 0);
       if (last !== null && count > last) {
         play("receive");
-        if (window.Notification?.permission === "granted") (await navigator.serviceWorker.ready).showNotification("TwoStranger.my", { body: "You have a new message or friend request.", icon: "/icon.png", data: "/notifications" });
+        if (window.Notification?.permission === "granted") (await navigator.serviceWorker.ready).showNotification("TwoStranger.my", { body: "You have a new message or friend request.", icon: "/icon.png", data: "/notifications", tag: "ts" });
       }
       last = count;
     };
@@ -45,7 +49,16 @@ export function AppActions() {
   }
   async function notify() {
     if (!window.Notification) return setNote("This browser does not support notifications.");
-    setNote((await Notification.requestPermission()) === "granted" ? "Notifications are on while the app is open." : "Notifications are blocked in your browser settings.");
+    if ((await Notification.requestPermission()) !== "granted") return setNote("Notifications are blocked in your browser settings.");
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY });
+      const { endpoint, keys } = subscription.toJSON();
+      const { error } = await createClient().rpc("save_push", { endpoint, p256dh: keys?.p256dh, auth: keys?.auth });
+      setNote(error ? "Log in to an account to get notifications." : "Notifications are on, even when the app is closed.");
+    } catch {
+      setNote("Could not turn on notifications on this device.");
+    }
   }
   async function share() {
     const data = { title: "TwoStranger.my", url: window.location.origin };
