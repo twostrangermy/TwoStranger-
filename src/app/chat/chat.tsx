@@ -1,16 +1,21 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
+import { Menu } from "@/components/menu";
 import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Select } from "@/components/select";
-import { countries, languages } from "@/lib/options";
+import { countries, interests, languages } from "@/lib/options";
 import { createClient } from "@/lib/supabase/client";
 
 type Msg = { mine: boolean; text: string; at: string };
+type Partner = { name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[] };
+export type Me = { country?: string | null; languages?: string[]; interests?: string[] };
 const btn = "rounded-lg border border-line px-3 py-2 disabled:opacity-40";
 const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-export function Chat() {
+export function Chat({ me }: { me: Me }) {
+  const [partner, setPartner] = useState<Partner | null>(null);
   const [db] = useState(createClient);
   const [state, setState] = useState<"idle" | "searching" | "chatting" | "ended">("idle");
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -38,6 +43,7 @@ export function Chat() {
     await db.realtime.setAuth();
     if (mine !== run.current) return;
     let met = false;
+    db.rpc("partner_info", { sid: id }).then(({ data }) => { if (mine === run.current) setPartner(data as Partner); });
     const over = () => { if (mine === run.current) setState("ended"); };
     const c = db.channel(`chat:${id}`, { config: { private: true } });
     channel.current = c;
@@ -62,6 +68,7 @@ export function Chat() {
     await drop();
     const mine = run.current;
     sid.current = "";
+    setPartner(null);
     setMessages([]); setNote(""); setTyping(false); setNeedLogin(false); setState("searching");
     while (mine === run.current) {
       const { data, error } = await db.rpc("find_match", filters.current);
@@ -111,60 +118,84 @@ export function Chat() {
   }
 
   const matched = state === "chatting" || state === "ended";
+  const country = countries.find(([c]) => c === partner?.country)?.[1];
+
+  async function begin(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const get = (k: string) => String(f.get(k)) || null;
+    const mine = get("mine"), lang = get("lang"), interest = get("interest");
+    const { data } = await db.auth.getUser();
+    if (data.user) await db.from("profiles").update({ country: mine, languages: lang ? [lang] : [], interests: interest ? [interest] : [] }).eq("id", data.user.id);
+    filters.current = { my_country: mine, want_country: get("want"), my_lang: lang };
+    search();
+  }
+
   return (
-    <main className="mx-auto max-w-2xl px-5 py-8">
-      {state === "idle" && (
-        <form className="space-y-4" onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          const get = (k: string) => String(f.get(k)) || null;
-          filters.current = { my_country: get("mine"), want_country: get("want"), my_lang: get("lang") };
-          search();
-        }}>
-          <h1 className="text-3xl font-bold">Start a chat</h1>
-          <Select name="mine" label="Your country" options={countries} empty="Prefer not to say" />
-          <Select name="want" label="Match with country" options={countries} empty="Worldwide" />
-          <Select name="lang" label="Language" options={languages} />
-          <button className="w-full rounded-lg bg-primary-strong py-3 font-semibold text-white">Start chat</button>
-        </form>
+    <main className="fixed inset-0 z-30 mx-auto flex max-w-lg flex-col bg-bg">
+      <header className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2">
+        <Link href="/" aria-label="Home"><Image src="/logo.png" alt="" width={40} height={40} /></Link>
+        <div className="mr-auto min-w-0">
+          <p className="truncate font-semibold">{matched ? partner?.name ?? "Stranger" : "TwoStranger.my"}</p>
+          <p className="truncate text-xs text-muted">{state === "chatting" ? <><span className="text-success">●</span> Connected{country ? ` from ${country}` : ""}</> : state === "ended" ? "Disconnected" : state === "searching" ? "Searching..." : "Ready to chat"}</p>
+        </div>
+        <Menu />
+      </header>
+      {matched && partner && (
+        <div className="flex flex-wrap gap-1 border-b border-line px-3 py-2 text-xs">
+          {[...partner.languages, ...partner.interests].map((t) => <span key={t} className="rounded-full border border-line px-2 py-1">{t}</span>)}
+          {partner.bio && <p className="w-full text-muted">{partner.bio}</p>}
+        </div>
       )}
-      {state === "searching" && <p className="animate-pulse py-10 text-center">Finding a stranger...</p>}
-      {matched && (
-        <>
-          <div className="h-[50vh] space-y-2 overflow-y-auto rounded-lg border border-line p-3">
-            {messages.map((m, i) => (
-              <p key={i} className={`w-fit max-w-[85%] break-words rounded-2xl px-3 py-2 ${m.mine ? "ml-auto bg-primary-strong text-white" : "bg-surface"}`}>{m.text} <small className="opacity-70">{m.at}</small></p>
-            ))}
-            {state === "ended" && <p className="text-center text-muted">Chat ended.</p>}
+      <div className="flex-1 space-y-2 overflow-y-auto p-3">
+        {state === "idle" && (
+          <form className="space-y-4" onSubmit={begin}>
+            <h1 className="text-2xl font-bold">Meet a stranger</h1>
+            <Select name="mine" label="Your country" options={countries} value={me.country ?? undefined} empty="Prefer not to say" />
+            <Select name="want" label="Match with country" options={countries} empty="Worldwide" />
+            <Select name="lang" label="Language" options={languages} value={me.languages?.[0]} />
+            <Select name="interest" label="Your interest" options={interests} value={me.interests?.[0]} empty="None" />
+            <button className="w-full rounded-full bg-primary-strong py-3 font-semibold text-white">Start chat</button>
+          </form>
+        )}
+        {state === "searching" && (
+          <div className="py-16 text-center">
+            <Image src="/logo.png" alt="" width={96} height={96} className="mx-auto animate-pulse" />
+            <p className="my-4">Finding a stranger...</p>
+            <button className={btn} onClick={async () => { await drop(); setState("idle"); }}>Cancel</button>
           </div>
-          <p className="h-6 text-sm text-muted">{typing ? "Stranger is typing..." : ""}</p>
-          {state === "chatting" && (
-            <form onSubmit={send} className="flex gap-2">
-              <input name="text" maxLength={500} autoComplete="off" aria-label="Message" className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3"
-                onChange={() => channel.current?.send({ type: "broadcast", event: "typing", payload: {} })} />
-              <button className={btn}>Send</button>
-            </form>
-          )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button className={btn} onClick={search}>Next stranger</button>
-            <button className={btn} onClick={async () => { await drop(); setState("ended"); }} disabled={state === "ended"}>End chat</button>
-            <button className={btn} onClick={save} disabled={!messages.length}>Save chat</button>
+        )}
+        {matched && messages.map((m, i) => (
+          <p key={i} className={`w-fit max-w-[85%] break-words rounded-2xl px-3 py-2 ${m.mine ? "ml-auto rounded-br-sm bg-primary-strong text-white" : "rounded-bl-sm bg-surface"}`}>{m.text} <small className="opacity-70">{m.at}</small></p>
+        ))}
+        {state === "ended" && <p className="text-center text-muted">Chat ended.</p>}
+        {note && <p role="status" className="text-center text-sm text-muted">{note}</p>}
+        {needLogin && (
+          <p className="rounded-lg border border-line p-3">To continue, <Link className="underline" href="/login" target="_blank">log in</Link> or <Link className="underline" href="/register" target="_blank">create an account</Link> in the new tab, then come back and press the button again.</p>
+        )}
+      </div>
+      {matched && (
+        <footer className="border-t border-line bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <p className="h-5 px-2 text-xs text-muted">{typing ? "Stranger is typing..." : ""}</p>
+          <div className="mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
+            <button className={btn} onClick={search}>Next</button>
+            <button className={btn} onClick={async () => { await drop(); setState("ended"); }} disabled={state === "ended"}>End</button>
+            <button className={btn} onClick={save} disabled={!messages.length}>Save</button>
             <button className={btn} onClick={() => act("friend")}>Add friend</button>
             <button className={btn} onClick={() => act("block")}>Block</button>
             <select aria-label="Report" value="" className={`${btn} bg-surface`} onChange={(e) => act("report", e.target.value)}>
-              <option value="" disabled>Report...</option>
+              <option value="" disabled>Report</option>
               {["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => <option key={r}>{r}</option>)}
             </select>
           </div>
-        </>
-      )}
-      {state === "searching" && <button className={btn} onClick={async () => { await drop(); setState("idle"); }}>Cancel</button>}
-      {note && <p role="status" className="mt-4">{note}</p>}
-      {needLogin && (
-        <p className="mt-4 rounded-lg border border-line p-3">
-          Log in to continue. It opens in a new tab so this chat stays here: {" "}
-          <Link className="underline" href="/login" target="_blank">Log in</Link> or <Link className="underline" href="/register" target="_blank">create an account</Link>, then come back and press the button again.
-        </p>
+          {state === "chatting" && (
+            <form onSubmit={send} className="flex gap-2">
+              <input name="text" maxLength={500} autoComplete="off" aria-label="Message" placeholder="Type a message" className="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2"
+                onChange={() => channel.current?.send({ type: "broadcast", event: "typing", payload: {} })} />
+              <button className="rounded-full bg-primary-strong px-4 text-white">Send</button>
+            </form>
+          )}
+        </footer>
       )}
     </main>
   );

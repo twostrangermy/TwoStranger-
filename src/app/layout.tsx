@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ThemeProvider } from "next-themes";
-import { ThemeToggle } from "@/components/theme-toggle";
+import Image from "next/image";
+import { Menu } from "@/components/menu";
 import "@fontsource-variable/inter";
 import "./globals.css";
 
@@ -17,12 +18,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <header className="border-b border-line">
             <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-5 py-4 text-sm">
-              <Link href="/" className="mr-auto text-base font-bold">TwoStranger<span className="text-primary">.my</span></Link>
-              <Link href="/friends">Friends</Link>
-              <Link href="/safety">Safety</Link>
-              <Link href="/login">Log in</Link>
-              <Link href="/register">Sign up</Link>
-              <ThemeToggle />
+              <Link href="/" className="mr-auto flex items-center gap-2 text-base font-bold"><Image src="/logo.png" alt="" width={32} height={32} />TwoStranger<span className="text-primary">.my</span></Link>
+              <Menu />
             </nav>
           </header>
           {children}
