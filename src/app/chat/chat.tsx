@@ -26,6 +26,8 @@ export function Chat({ me }: { me: Me }) {
   const channel = useRef<RealtimeChannel | null>(null);
   const run = useRef(0);
   const sent = useRef(0);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
   const filters = useRef({ my_country: null as string | null, want_country: null as string | null, my_lang: null as string | null });
 
   async function drop() {
@@ -117,6 +119,12 @@ export function Chat({ me }: { me: Me }) {
     setNote({ friend: "Friend request saved.", block: "Stranger blocked.", report: "Report sent." }[kind]);
   }
 
+  async function once(task: () => Promise<unknown>) {
+    if (lock.current) return;
+    lock.current = true; setBusy(true);
+    try { await task(); } finally { lock.current = false; setBusy(false); }
+  }
+
   const matched = state === "chatting" || state === "ended";
   const country = countries.find(([c]) => c === partner?.country)?.[1];
 
@@ -125,6 +133,7 @@ export function Chat({ me }: { me: Me }) {
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k)) || null;
     const mine = get("mine"), lang = get("lang"), interest = get("interest");
+    setState("searching");
     const { data } = await db.auth.getUser();
     if (data.user) await db.from("profiles").update({ country: mine, languages: lang ? [lang] : [], interests: interest ? [interest] : [] }).eq("id", data.user.id);
     filters.current = { my_country: mine, want_country: get("want"), my_lang: lang };
@@ -170,6 +179,7 @@ export function Chat({ me }: { me: Me }) {
         ))}
         {state === "ended" && <p className="text-center text-muted">Chat ended.</p>}
         {note && <p role="status" className="text-center text-sm text-muted">{note}</p>}
+        {busy && <p role="status" className="animate-pulse text-center text-sm text-muted">Please wait...</p>}
         {needLogin && (
           <p className="rounded-lg border border-line p-3">To continue, <Link className="underline" href="/login" target="_blank">log in</Link> or <Link className="underline" href="/register" target="_blank">create an account</Link> in the new tab, then come back and press the button again.</p>
         )}
@@ -179,10 +189,10 @@ export function Chat({ me }: { me: Me }) {
           <p className="h-5 px-2 text-xs text-muted">{typing ? "Stranger is typing..." : ""}</p>
           <div className="mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
             <button className={btn} onClick={search}>Next</button>
-            <button className={btn} onClick={async () => { await drop(); setState("ended"); }} disabled={state === "ended"}>End</button>
-            <button className={btn} onClick={save} disabled={!messages.length}>Save</button>
-            <button className={btn} onClick={() => act("friend")}>Add friend</button>
-            <button className={btn} onClick={() => act("block")}>Block</button>
+            <button className={btn} onClick={() => once(async () => { await drop(); setState("ended"); })} disabled={busy || state === "ended"}>End</button>
+            <button className={btn} onClick={() => once(save)} disabled={busy || !messages.length}>Save</button>
+            <button className={btn} disabled={busy} onClick={() => once(() => act("friend"))}>Add friend</button>
+            <button className={btn} disabled={busy} onClick={() => once(() => act("block"))}>Block</button>
             <select aria-label="Report" value="" className={`${btn} bg-surface`} onChange={(e) => act("report", e.target.value)}>
               <option value="" disabled>Report</option>
               {["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => <option key={r}>{r}</option>)}

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { Submit } from "@/components/submit";
 import { createClient } from "@/lib/supabase/server";
 
 type Data = {
@@ -20,7 +21,7 @@ const Actions = ({ id }: { id: string }) => (
   <form action={moderate} className="flex gap-2">
     <input type="hidden" name="target" value={id} />
     {[["day", "Restrict 24h"], ["ban", "Ban"], ["unban", "Unban"]].map(([v, t]) => (
-      <button key={v} name="act" value={v} className="rounded-lg border border-line px-2 py-1 text-sm">{t}</button>
+      <Submit key={v} name="act" value={v} className="rounded-lg border border-line px-2 py-1 text-sm">{t}</Submit>
     ))}
   </form>
 );

@@ -1,3 +1,4 @@
+import { Submit } from "./submit";
 export const input = "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2";
 
 export function Form({ title, message, action, submit, children }: {
@@ -9,7 +10,7 @@ export function Form({ title, message, action, submit, children }: {
       {message && <p role="status" className="mt-4 rounded-lg border border-line p-3">{message}</p>}
       <form action={action} className="mt-6 space-y-4">
         {children}
-        <button className="w-full rounded-lg bg-primary-strong px-5 py-3 font-semibold text-white">{submit}</button>
+        <Submit className="w-full rounded-lg bg-primary-strong px-5 py-3 font-semibold text-white">{submit}</Submit>
       </form>
     </main>
   );

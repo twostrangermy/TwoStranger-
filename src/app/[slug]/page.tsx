@@ -5,7 +5,7 @@ const pages: Record<string, { title: string; sections: [string, string][] }> = {
   "how-it-works": { title: "How it works", sections: [
     ["1. Start", "Press Start chatting, confirm you are 18 or older and continue as a guest, or log in."],
     ["2. Choose", "Pick your country, the country you want to meet, your language and an interest."],
-    ["3. Matching", "The server picks a random person who is searching now and fits both people’s country choices and language. Blocked people are never matched, and you are not matched again with the same person for 30 seconds. Interests are shown to your partner but do not affect matching yet."],
+    ["3. Matching", "The server picks a random person who is searching now and fits both people’s country choices and language. Among those who fit, someone who shares your interest is picked first. Blocked people are never matched, and you are not matched again with the same person for 30 seconds."],
     ["4. Chat", "Send text messages. Press Next for a new stranger or End to stop."],
     ["5. Keep in touch", "With an account you can save a chat. If both people had accounts when the chat started, you can add each other as friends and send private messages."],
   ] },

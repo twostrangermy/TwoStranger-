@@ -4,7 +4,7 @@ import { Menu as Bars } from "lucide-react";
 import { useState } from "react";
 import { ThemeToggle } from "./theme-toggle";
 
-const links = [["/", "Home"], ["/chat", "Chat"], ["/profile", "My profile"], ["/friends", "Friends"], ["/login", "Log in"], ["/register", "Create account"], ["/how-it-works", "How to use and matching"], ["/safety", "Safety"], ["/privacy", "Privacy Policy"], ["/terms", "Terms"]];
+const links = [["/", "Home"], ["/chat", "Chat"], ["/profile", "My profile"], ["/friends", "Friends"], ["/notifications", "Notifications"], ["/login", "Log in"], ["/register", "Create account"], ["/how-it-works", "How to use and matching"], ["/safety", "Safety"], ["/privacy", "Privacy Policy"], ["/terms", "Terms"]];
 
 export function Menu() {
   const [open, setOpen] = useState(false);

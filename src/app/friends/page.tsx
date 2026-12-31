@@ -8,6 +8,7 @@ const btn = "rounded-lg border border-line px-3 py-1";
 
 export default function Page() {
   const [db] = useState(createClient);
+  const [busy, setBusy] = useState("");
   const [list, setList] = useState<Friend[] | null>(null);
   const load = useCallback(async () => {
     const { data } = await db.rpc("friends_list");
@@ -21,8 +22,10 @@ export default function Page() {
   }, [load]);
 
   async function act(other: string, kind: "accept" | "remove") {
+    setBusy(other);
     await db.rpc("friend_action", { other, act: kind });
-    load();
+    await load();
+    setBusy("");
   }
 
   return (
@@ -33,11 +36,11 @@ export default function Page() {
       <ul className="mt-4 divide-y divide-line">
         {list?.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center gap-2 py-3">
-            <span className="mr-auto">{f.username ?? `User ${f.id.slice(0, 6)}`}</span>
+            <span className="mr-auto">{f.username ?? `User ${f.id.slice(0, 6)}`}{busy === f.id && " (working...)"}</span>
             {f.status === "friend" && <Link className={btn} href={`/messages/${f.id}`}>Message{f.unread > 0 ? ` (${f.unread} new)` : ""}</Link>}
-            {f.status === "incoming" && <button className={btn} onClick={() => act(f.id, "accept")}>Accept</button>}
+            {f.status === "incoming" && <button disabled={busy === f.id} className={`${btn} disabled:opacity-50`} onClick={() => act(f.id, "accept")}>Accept</button>}
             {f.status === "outgoing" && <span className="text-sm text-muted">Request sent</span>}
-            <button className={btn} onClick={() => act(f.id, "remove")}>{f.status === "incoming" ? "Reject" : f.status === "outgoing" ? "Cancel" : "Remove"}</button>
+            <button disabled={busy === f.id} className={`${btn} disabled:opacity-50`} onClick={() => act(f.id, "remove")}>{f.status === "incoming" ? "Reject" : f.status === "outgoing" ? "Cancel" : "Remove"}</button>
           </li>
         ))}
       </ul>

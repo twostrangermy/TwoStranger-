@@ -4,6 +4,7 @@ import { logout, saveProfile } from "@/app/actions";
 import { Form, input, type Search } from "@/components/form";
 import { Select } from "@/components/select";
 import { countries, interests, languages } from "@/lib/options";
+import { Submit } from "@/components/submit";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function Page({ searchParams }: Search) {
@@ -31,7 +32,7 @@ export default async function Page({ searchParams }: Search) {
         ))}
       </section>
       <form action={logout} className="mx-auto max-w-md px-5 pb-10">
-        <button className="underline">Log out</button>
+        <Submit className="underline">Log out</Submit>
         {user.is_anonymous && <p className="text-sm text-muted">Logging out of a guest account cannot be undone.</p>}
       </form>
     </>
