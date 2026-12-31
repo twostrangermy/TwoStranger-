@@ -1,12 +1,14 @@
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Submit } from "@/components/submit";
 import { Control, Settings } from "./controls";
 import { Sponsors } from "./sponsors";
+import { flag } from "@/lib/options";
 import { createClient } from "@/lib/supabase/server";
 
 type Data = {
+  countries: { country: string; users: number }[];
   stats: Record<string, number>;
   users: { id: string; avatar_url: string | null; email: string | null; username: string | null; country: string | null; banned: boolean }[];
   reports: { id: number; reported: string; reason: string; evidence: unknown; created_at: string }[];
@@ -33,7 +35,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   const q = (await searchParams).q ?? "";
   const db = await createClient();
   const { data, error } = await db.rpc("admin_overview", { search: q });
-  if (error) notFound();
+  if (error) {
+    const level = (await db.auth.mfa.getAuthenticatorAssuranceLevel()).data;
+    if (level?.currentLevel === "aal1" && level.nextLevel === "aal2") redirect("/security");
+    notFound();
+  }
   const d = data as Data;
   return (
     <main className="admin mx-auto max-w-3xl space-y-8 px-5 py-8">
@@ -41,6 +47,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {Object.entries(d.stats).map(([k, v]) => <div key={k} className="rounded-lg border border-line p-3"><dt className="text-sm text-muted">{k.replace("_", " ").replace("open ", "all ")}</dt><dd className="text-2xl font-bold">{v}</dd></div>)}
       </dl>
+      <section>
+        <h2 className="text-xl font-bold">Users by country</h2>
+        {d.countries.map((c) => (
+          <div key={c.country} className="mt-2 flex items-center gap-2 text-sm"><span className="w-24">{flag(c.country)} {c.country}</span><span className="h-2 rounded-full bg-primary" style={{ width: `${(c.users / d.countries[0].users) * 60}%` }} /><span>{c.users}</span></div>
+        ))}
+      </section>
       <Settings />
       <Sponsors />
       <section>
