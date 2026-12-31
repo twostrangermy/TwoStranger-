@@ -6,11 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Select } from "@/components/select";
 import { countries, interests, languages } from "@/lib/options";
+import { clock, icebreakers, intents, isBlocked } from "@/lib/safety";
 import { createClient } from "@/lib/supabase/client";
 
 type Msg = { mine: boolean; text: string; at: string };
-type Partner = { name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[] };
-export type Me = { country?: string | null; languages?: string[]; interests?: string[] };
+type Partner = { name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[]; looking_for: string | null };
+export type Me = { country?: string | null; languages?: string[]; interests?: string[]; looking_for?: string | null };
 const btn = "rounded-lg border border-line px-3 py-2 disabled:opacity-40";
 const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
@@ -51,7 +52,9 @@ export function Chat({ me }: { me: Me }) {
     channel.current = c;
     c.on("broadcast", { event: "msg" }, ({ payload }) => {
       setTyping(false);
-      setMessages((m) => [...m, { mine: false, text: String(payload.text).slice(0, 500), at: now() }]);
+      const got = String(payload.text).slice(0, 500);
+      const text = isBlocked(got) ? "[message hidden by safety filter]" : got;
+      setMessages((m) => [...m.slice(-199), { mine: false, text, at: now() }]);
     })
       .on("broadcast", { event: "typing" }, () => { setTyping(true); setTimeout(() => setTyping(false), 2000); })
       .on("broadcast", { event: "bye" }, over)
@@ -87,15 +90,20 @@ export function Chat({ me }: { me: Me }) {
     db.rpc("leave_chat").then();
   }, [db]);
 
+  async function deliver(text: string) {
+    if (!text || !channel.current || clock() - sent.current < 700) return false;
+    if (isBlocked(text)) { setNote("Links, phone numbers and abusive words are not allowed."); return false; }
+    sent.current = clock();
+    if ((await channel.current.send({ type: "broadcast", event: "msg", payload: { text } })) !== "ok") { setNote("Message not sent."); return false; }
+    setNote("");
+    setMessages((m) => [...m, { mine: true, text, at: now() }]);
+    return true;
+  }
+
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const text = String(new FormData(form).get("text")).trim();
-    if (!text || !channel.current || Date.now() - sent.current < 700) return;
-    sent.current = Date.now();
-    if ((await channel.current.send({ type: "broadcast", event: "msg", payload: { text } })) !== "ok") return setNote("Message not sent.");
-    setMessages((m) => [...m, { mine: true, text, at: now() }]);
-    form.reset();
+    if (await deliver(String(new FormData(form).get("text")).trim())) form.reset();
   }
 
   async function member() {
@@ -132,10 +140,10 @@ export function Chat({ me }: { me: Me }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const get = (k: string) => String(f.get(k)) || null;
-    const mine = get("mine"), lang = get("lang"), interest = get("interest");
+    const mine = get("mine"), lang = get("lang"), interest = get("interest"), looking_for = get("intent");
     setState("searching");
     const { data } = await db.auth.getUser();
-    if (data.user) await db.from("profiles").update({ country: mine, languages: lang ? [lang] : [], interests: interest ? [interest] : [] }).eq("id", data.user.id);
+    if (data.user) await db.from("profiles").update({ country: mine, languages: lang ? [lang] : [], interests: interest ? [interest] : [], looking_for }).eq("id", data.user.id);
     filters.current = { my_country: mine, want_country: get("want"), my_lang: lang };
     search();
   }
@@ -152,7 +160,7 @@ export function Chat({ me }: { me: Me }) {
       </header>
       {matched && partner && (
         <div className="flex flex-wrap gap-1 border-b border-line px-3 py-2 text-xs">
-          {[...partner.languages, ...partner.interests].map((t) => <span key={t} className="rounded-full border border-line px-2 py-1">{t}</span>)}
+          {[...intents.filter(([v]) => v === partner.looking_for).map(([, t]) => t), ...partner.languages, ...partner.interests].map((t) => <span key={t} className="rounded-full border border-line px-2 py-1">{t}</span>)}
           {partner.bio && <p className="w-full text-muted">{partner.bio}</p>}
         </div>
       )}
@@ -164,6 +172,7 @@ export function Chat({ me }: { me: Me }) {
             <Select name="want" label="Match with country" options={countries} empty="Worldwide" />
             <Select name="lang" label="Language" options={languages} value={me.languages?.[0]} />
             <Select name="interest" label="Your interest" options={interests} value={me.interests?.[0]} empty="None" />
+            <Select name="intent" label="Looking for" options={intents} value={me.looking_for ?? undefined} empty="Not sure yet" />
             <button className="w-full rounded-full bg-primary-strong py-3 font-semibold text-white">Start chat</button>
           </form>
         )}
@@ -198,6 +207,11 @@ export function Chat({ me }: { me: Me }) {
               {["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => <option key={r}>{r}</option>)}
             </select>
           </div>
+          {state === "chatting" && !messages.some((m) => m.mine) && (
+            <div className="mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
+              {icebreakers.map((t) => <button key={t} type="button" className={`${btn} rounded-full`} onClick={() => deliver(t)}>{t}</button>)}
+            </div>
+          )}
           {state === "chatting" && (
             <form onSubmit={send} className="flex gap-2">
               <input name="text" maxLength={500} autoComplete="off" aria-label="Message" placeholder="Type a message" className="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2"

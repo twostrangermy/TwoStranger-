@@ -32,7 +32,7 @@ function Conversation() {
     const body = String(new FormData(form).get("body")).trim();
     if (!body) return;
     const { error } = await db.from("private_messages").insert({ recipient: id, body });
-    if (error) return setError("Not sent. You must be friends, and not send too fast.");
+    if (error) return setError("Not sent. You must be friends, send no links and not send too fast.");
     setError("");
     form.reset();
     load();

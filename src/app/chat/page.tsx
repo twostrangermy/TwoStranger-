@@ -10,6 +10,6 @@ export default async function Page() {
   if (!user) redirect("/start");
   const { data } = await supabase.from("user_consents").select("user_id").eq("user_id", user.id).limit(1);
   if (!data?.length) redirect("/start");
-  const { data: me } = await supabase.from("profiles").select("country, languages, interests").eq("id", user.id).single();
+  const { data: me } = await supabase.from("profiles").select("country, languages, interests, looking_for").eq("id", user.id).single();
   return <Chat me={me ?? {}} />;
 }
