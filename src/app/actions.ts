@@ -32,11 +32,12 @@ export async function register(form: FormData) {
   const input = credentials.safeParse(Object.fromEntries(form));
   if (!input.success || form.get("age") !== "on") fail("/register", "Enter a valid email, a password of 8 or more characters, and confirm your age.");
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     ...input.data!,
     options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` },
   });
-  if (error) fail("/register", "Registration failed. Please try again.");
+  if (error) fail("/register", `Registration failed: ${error.message}`);
+  if (data.session) redirect("/profile");
   fail("/login", "Check your email to confirm your account.");
 }
 
@@ -45,7 +46,7 @@ export async function login(form: FormData) {
   if (!input.success) fail("/login", "Enter your email and password.");
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(input.data!);
-  if (error) fail("/login", "Email or password is incorrect.");
+  if (error) fail("/login", error.code === "email_not_confirmed" ? "Confirm your email first." : "Email or password is incorrect.");
   redirect("/profile");
 }
 
@@ -69,4 +70,20 @@ export async function saveProfile(form: FormData) {
   }).eq("id", user.id);
   if (error) fail("/profile", error.code === "23505" ? "That username is taken." : "Could not save your profile.");
   fail("/profile", "Profile saved.");
+}
+
+export async function forgot(form: FormData) {
+  const email = z.email().safeParse(form.get("email"));
+  if (email.success) {
+    await (await createClient()).auth.resetPasswordForEmail(email.data, { redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=reset` });
+  }
+  fail("/forgot-password", "If that account exists, a reset link has been sent.");
+}
+
+export async function reset(form: FormData) {
+  const password = z.string().min(8).max(72).safeParse(form.get("password"));
+  if (!password.success) fail("/reset-password", "Use 8 or more characters.");
+  const { error } = await (await createClient()).auth.updateUser({ password: password.data! });
+  if (error) fail("/reset-password", "Could not change the password. Request a new link.");
+  redirect("/profile");
 }
