@@ -35,6 +35,11 @@ const pages: Record<string, { title: string; sections: [string, string][] }> = {
 export const dynamicParams = false;
 export const generateStaticParams = () => Object.keys(pages).map((slug) => ({ slug }));
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  return { title: pages[slug]?.title, alternates: { canonical: `/${slug}` } };
+}
+
 export default async function Info({ params }: { params: Promise<{ slug: string }> }) {
   const page = pages[(await params).slug];
   if (!page) notFound();

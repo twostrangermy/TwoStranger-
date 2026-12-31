@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ThemeProvider } from "next-themes";
@@ -6,9 +7,16 @@ import { Menu } from "@/components/menu";
 import "@fontsource-variable/inter";
 import "./globals.css";
 
+const title = "TwoStranger.my | Random anonymous chat with strangers";
+const description = "Free anonymous random text chat for adults. Meet strangers from Malaysia, Bangladesh and worldwide, without sharing your identity. 18+.";
+
 export const metadata: Metadata = {
-  title: "TwoStranger.my | Anonymous text chat for adults",
-  description: "Meet a stranger by text without sharing your real identity. 18+ only.",
+  metadataBase: new URL(siteUrl),
+  title: { default: title, template: "%s | TwoStranger.my" },
+  description,
+  keywords: ["random chat", "anonymous chat", "chat with strangers", "Malaysia chat", "Bangladesh chat"],
+  openGraph: { title, description, siteName: "TwoStranger.my", type: "website", images: [{ url: "/og.png", width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
