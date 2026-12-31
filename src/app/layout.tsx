@@ -38,7 +38,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="mr-auto">TwoStranger.my. For adults 18 and over.</span>
               <Link href="/privacy">Privacy</Link>
               <Link href="/terms">Terms</Link>
-              <Link href="/friends">Friends</Link>
               <Link href="/safety">Safety</Link>
             </div>
           </footer>
