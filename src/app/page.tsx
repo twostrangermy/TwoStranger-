@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { HeroChat } from "@/components/hero-chat";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-const chat = [["them", "Hi! Where are you chatting from?"], ["me", "Dhaka. You?"], ["them", "Kuala Lumpur. Do you like football?"], ["me", "Love it. Did you watch last night?"]];
 const steps = [["Enter", "Confirm you are 18+ and continue as a guest. No email needed."], ["Choose", "Pick a country, language and interest."], ["Chat", "Get matched with someone searching right now. Skip or leave any time."]];
 const features = [["Random matching", "Meet someone worldwide or from a chosen country."], ["Real-time text", "Messages and typing status appear instantly."], ["Friends", "With an account, add friends and message them privately."], ["Save chats", "Keep a conversation you enjoyed."], ["Block and report", "Stop someone and tell the moderators."], ["Light and dark", "Comfortable on any phone, day or night."]];
 const tips = [["Stay private", "Do not share your address, phone number, passwords or bank details."], ["Be kind", "A simple question starts a better chat than a single “hi”."], ["Trust your instinct", "If something feels wrong, press Block or Next."], ["Never send money", "A stranger asking for money is a warning sign."]];
@@ -29,26 +29,19 @@ export default function Home() {
   return (
     <main className="mx-auto max-w-5xl overflow-hidden px-5">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <section className="grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">
+      <section className="relative grid items-center gap-10 py-12 md:grid-cols-2 md:py-20">
+        <div aria-hidden className="orb -left-16 top-0 bg-primary" />
+        <div aria-hidden className="orb -right-10 bottom-0 bg-sky-500" />
         <div className="rise">
           <Image src="/logo.png" alt="TwoStranger.my logo" width={72} height={72} priority className="float" />
-          <h1 className="mt-5 text-4xl font-bold tracking-tight md:text-6xl">Random chat with strangers, anonymously.</h1>
+          <h1 className="mt-5 text-4xl font-bold tracking-tight md:text-6xl">Random chat with <span className="shine">strangers</span>, anonymously.</h1>
           <p className="mt-5 text-lg text-muted">Meet new people by text from Malaysia, Bangladesh and around the world. For adults 18 and over.</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/chat" className={cta}>Start chatting</Link>
             <Link href="/how-it-works" className="underline">How it works</Link>
           </div>
         </div>
-        <figure className="mx-auto w-full max-w-xs rounded-[2.5rem] border-4 border-line bg-surface p-4">
-          <div className="flex items-center gap-2 border-b border-line pb-3"><Image src="/logo.png" alt="" width={32} height={32} /><p className="text-sm font-semibold">Stranger <span className="text-success">●</span></p></div>
-          <div className="flex min-h-72 flex-col justify-end gap-2 py-3 text-sm">
-            {chat.map(([who, text], i) => (
-              <p key={text} style={{ animationDelay: `${i * 1.2 + 0.4}s` }} className={`rise w-fit max-w-[85%] rounded-2xl px-3 py-2 ${who === "me" ? "self-end bg-primary-strong text-white" : "border border-line bg-bg"}`}>{text}</p>
-            ))}
-            <p aria-hidden className="flex gap-1 px-2">{[0, 1, 2].map((i) => <span key={i} style={{ animationDelay: `${i * 0.15}s` }} className="size-2 animate-bounce rounded-full bg-muted motion-reduce:animate-none" />)}</p>
-          </div>
-          <figcaption className="text-center text-xs text-muted">Example conversation</figcaption>
-        </figure>
+        <HeroChat />
       </section>
       <Cards title="How it works" items={steps} numbered />
       <Cards title="What you can do" items={features} />

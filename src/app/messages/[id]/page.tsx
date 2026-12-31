@@ -1,19 +1,24 @@
 "use client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { play } from "@/lib/sound";
 import { createClient } from "@/lib/supabase/client";
 
-type Message = { id: number; sender: string; body: string; created_at: string };
+type Message = { id: number; sender: string; body: string; created_at: string; read_at: string | null };
 
 function Conversation() {
   const { id } = useParams<{ id: string }>();
   const [db] = useState(createClient);
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState("");
+  const [online, setOnline] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const room = useRef<ReturnType<typeof db.channel> | null>(null);
+  const typed = useRef(0);
 
   const load = useCallback(async () => {
-    const { data, error } = await db.from("private_messages").select("id, sender, body, created_at")
+    const { data, error } = await db.from("private_messages").select("id, sender, body, created_at, read_at")
       .or(`sender.eq.${encodeURIComponent(id)},recipient.eq.${encodeURIComponent(id)}`).order("id", { ascending: false }).limit(50);
     if (error) return setError("Could not load messages.");
     setMessages(data.reverse());
@@ -21,9 +26,27 @@ function Conversation() {
   }, [db, id]);
 
   useEffect(() => {
+    let off = false, timer: ReturnType<typeof setTimeout>;
     const first = setTimeout(load, 0);
-    const channel = db.channel(`dm:${id}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "private_messages" }, load).subscribe();
-    return () => { clearTimeout(first); db.removeChannel(channel); };
+    (async () => {
+      const me = (await db.auth.getUser()).data.user?.id;
+      await db.realtime.setAuth();
+      if (off || !me) return;
+      const c = db.channel(`dm:${[me, id].sort().join(":")}`, { config: { private: true, presence: { key: me } } });
+      room.current = c;
+      c.on("postgres_changes", { event: "*", schema: "public", table: "private_messages" }, (change) => {
+        if (change.eventType === "INSERT" && change.new.sender === id) play("receive");
+        load();
+      })
+        .on("presence", { event: "sync" }, () => setOnline(id in c.presenceState()))
+        .on("broadcast", { event: "typing" }, () => {
+          setTyping(true); play("typing");
+          clearTimeout(timer);
+          timer = setTimeout(() => setTyping(false), 2500);
+        })
+        .subscribe((status) => { if (status === "SUBSCRIBED") c.track({}); });
+    })();
+    return () => { off = true; clearTimeout(first); clearTimeout(timer); if (room.current) db.removeChannel(room.current); };
   }, [db, id, load]);
 
   async function send(e: React.FormEvent<HTMLFormElement>) {
@@ -35,22 +58,29 @@ function Conversation() {
     if (error) return setError("Not sent. You must be friends, send no links and not send too fast.");
     setError("");
     form.reset();
+    play("send");
     load();
   }
 
   return (
     <main className="mx-auto max-w-2xl px-5 py-8">
       <Link href="/friends" className="underline">Back to friends</Link>
-      <div className="mt-4 h-[55vh] space-y-2 overflow-y-auto rounded-lg border border-line p-3">
+      <p className="mt-3 text-sm text-muted">{online ? <><span className="text-success">●</span> Online in this chat</> : "Not in this chat right now"}</p>
+      <div className="mt-2 h-[55vh] space-y-2 overflow-y-auto rounded-lg border border-line p-3">
         {messages.map((m) => (
           <p key={m.id} className={`w-fit max-w-[85%] break-words rounded-2xl px-3 py-2 ${m.sender !== id ? "ml-auto bg-primary-strong text-white" : "bg-surface"}`}>
-            {m.body} <small className="opacity-70">{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>
+            {m.body} <small className="opacity-70">{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}{m.sender !== id && (m.read_at ? " ✓✓ Seen" : " ✓")}</small>
           </p>
         ))}
+        {typing && <p className="animate-pulse text-sm text-muted">typing •••</p>}
       </div>
       {error && <p role="status" className="mt-2">{error}</p>}
       <form onSubmit={send} className="mt-3 flex gap-2">
-        <input name="body" maxLength={500} autoComplete="off" aria-label="Message" className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3" />
+        <input name="body" maxLength={500} autoComplete="off" aria-label="Message" onChange={(e) => {
+          if (e.timeStamp - typed.current < 2000) return;
+          typed.current = e.timeStamp;
+          room.current?.send({ type: "broadcast", event: "typing", payload: {} });
+        }} className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3" />
         <button className="rounded-lg border border-line px-3 py-2">Send</button>
       </form>
     </main>

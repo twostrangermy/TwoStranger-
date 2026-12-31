@@ -7,9 +7,10 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Select } from "@/components/select";
 import { countries, interests, languages } from "@/lib/options";
 import { clock, icebreakers, intents, isBlocked } from "@/lib/safety";
+import { play, toggleMute } from "@/lib/sound";
 import { createClient } from "@/lib/supabase/client";
 
-type Msg = { mine: boolean; text: string; at: string };
+type Msg = { mine: boolean; text: string; at: string; seen?: boolean };
 type Partner = { name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[]; looking_for: string | null };
 export type Me = { country?: string | null; languages?: string[]; interests?: string[]; looking_for?: string | null };
 const btn = "rounded-lg border border-line px-3 py-2 disabled:opacity-40";
@@ -29,6 +30,15 @@ export function Chat({ me }: { me: Me }) {
   const sent = useRef(0);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const typed = useRef(0);
+  const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [messages, typing]);
+  useEffect(() => {
+    const seen = () => { if (!document.hidden) channel.current?.send({ type: "broadcast", event: "seen", payload: {} }); };
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, []);
   const filters = useRef({ my_country: null as string | null, want_country: null as string | null, my_lang: null as string | null });
 
   async function drop() {
@@ -55,8 +65,15 @@ export function Chat({ me }: { me: Me }) {
       const got = String(payload.text).slice(0, 500);
       const text = isBlocked(got) ? "[message hidden by safety filter]" : got;
       setMessages((m) => [...m.slice(-199), { mine: false, text, at: now() }]);
+      play("receive");
+      if (!document.hidden) c.send({ type: "broadcast", event: "seen", payload: {} });
     })
-      .on("broadcast", { event: "typing" }, () => { setTyping(true); setTimeout(() => setTyping(false), 2000); })
+      .on("broadcast", { event: "typing" }, () => {
+        setTyping(true); play("typing");
+        clearTimeout(typingTimer.current);
+        typingTimer.current = setTimeout(() => setTyping(false), 2500);
+      })
+      .on("broadcast", { event: "seen" }, () => setMessages((m) => m.map((x) => (x.mine ? { ...x, seen: true } : x))))
       .on("broadcast", { event: "bye" }, over)
       .on("presence", { event: "sync" }, () => {
         const people = Object.keys(c.presenceState()).length;
@@ -97,6 +114,7 @@ export function Chat({ me }: { me: Me }) {
     if ((await channel.current.send({ type: "broadcast", event: "msg", payload: { text } })) !== "ok") { setNote("Message not sent."); return false; }
     setNote("");
     setMessages((m) => [...m, { mine: true, text, at: now() }]);
+    play("send");
     return true;
   }
 
@@ -154,8 +172,9 @@ export function Chat({ me }: { me: Me }) {
         <Link href="/" aria-label="Home"><Image src="/logo.png" alt="" width={40} height={40} /></Link>
         <div className="mr-auto min-w-0">
           <p className="truncate font-semibold">{matched ? partner?.name ?? "Stranger" : "TwoStranger.my"}</p>
-          <p className="truncate text-xs text-muted">{state === "chatting" ? <><span className="text-success">●</span> Connected{country ? ` from ${country}` : ""}</> : state === "ended" ? "Disconnected" : state === "searching" ? "Searching..." : "Ready to chat"}</p>
+          <p className="truncate text-xs text-muted">{state === "chatting" ? <><span className="text-success">●</span> Online{country ? ` from ${country}` : ""}</> : state === "ended" ? "Disconnected" : state === "searching" ? "Searching..." : "Ready to chat"}</p>
         </div>
+        <button type="button" aria-label="Sound on or off" className="p-2 text-xs text-muted" onClick={() => setNote(toggleMute() ? "Sound off" : "Sound on")}>Sound</button>
         <Menu />
       </header>
       {matched && partner && (
@@ -184,8 +203,10 @@ export function Chat({ me }: { me: Me }) {
           </div>
         )}
         {matched && messages.map((m, i) => (
-          <p key={i} className={`w-fit max-w-[85%] break-words rounded-2xl px-3 py-2 ${m.mine ? "ml-auto rounded-br-sm bg-primary-strong text-white" : "rounded-bl-sm bg-surface"}`}>{m.text} <small className="opacity-70">{m.at}</small></p>
+          <p key={i} className={`w-fit max-w-[85%] break-words rounded-2xl px-3 py-2 ${m.mine ? "ml-auto rounded-br-sm bg-primary-strong text-white" : "rounded-bl-sm bg-surface"}`}>{m.text} <small className="opacity-70">{m.at}{m.mine && (m.seen ? " ✓✓ Seen" : " ✓")}</small></p>
         ))}
+        {typing && <p className="w-fit animate-pulse rounded-2xl bg-surface px-3 py-2 text-muted">typing •••</p>}
+        <div ref={end} />
         {state === "ended" && <p className="text-center text-muted">Chat ended.</p>}
         {note && <p role="status" className="text-center text-sm text-muted">{note}</p>}
         {busy && <p role="status" className="animate-pulse text-center text-sm text-muted">Please wait...</p>}
@@ -195,7 +216,7 @@ export function Chat({ me }: { me: Me }) {
       </div>
       {matched && (
         <footer className="border-t border-line bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <p className="h-5 px-2 text-xs text-muted">{typing ? "Stranger is typing..." : ""}</p>
+          
           <div className="mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
             <button className={btn} onClick={search}>Next</button>
             <button className={btn} onClick={() => once(async () => { await drop(); setState("ended"); })} disabled={busy || state === "ended"}>End</button>
@@ -215,7 +236,11 @@ export function Chat({ me }: { me: Me }) {
           {state === "chatting" && (
             <form onSubmit={send} className="flex gap-2">
               <input name="text" maxLength={500} autoComplete="off" aria-label="Message" placeholder="Type a message" className="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2"
-                onChange={() => channel.current?.send({ type: "broadcast", event: "typing", payload: {} })} />
+                onChange={() => {
+                if (clock() - typed.current < 2000) return;
+                typed.current = clock();
+                channel.current?.send({ type: "broadcast", event: "typing", payload: {} });
+              }} />
               <button className="rounded-full bg-primary-strong px-4 text-white">Send</button>
             </form>
           )}

@@ -16,7 +16,7 @@ const pages: Record<string, { title: string; sections: [string, string][] }> = {
   ] },
   privacy: { title: "Privacy Policy", sections: [
     ["Effective date", "31 December 2026. TwoStranger.my is for adults aged 18 and over."],
-    ["What we collect", "Email and password for accounts (the password is stored in hashed form). Profile details you enter: username, country, language, interests, what you are looking for and bio. Your age confirmation. Who was matched with whom and when. Friend requests, blocks, private messages and chats you save."],
+    ["What we collect", "Email and password for accounts (the password is stored in hashed form). If you sign in with Google, we receive your email, name and picture link. Profile details you enter: username, country, language, interests, what you are looking for and bio. Your age confirmation. Who was matched with whom and when. Friend requests, blocks, private messages and chats you save."],
     ["Random chats", "Our database does not store random chat messages unless you save the chat or report it. A report includes up to the last 20 messages. Your partner can copy or screenshot anything you send."],
     ["Who can see it", "Your chat partner sees your country, language, interests and what you are looking for. Your username and bio are shown only if your profile is public. Authorised administrators can see account emails, profiles and reports, and have technical access to stored data."],
     ["Service providers", "Supabase (database, sign-in, real-time) and Vercel (hosting) process data for us, including technical data such as IP addresses, and may do so outside your country. We do not sell your data."],
