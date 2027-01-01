@@ -10,6 +10,7 @@ import { countries, flag, interests, languages } from "@/lib/options";
 import { clock, icebreakers, intents, isBlocked } from "@/lib/safety";
 import { play, toggleMute } from "@/lib/sound";
 import { Sponsor } from "@/components/sponsor";
+import { ChatSidebar } from "@/components/chat-sidebar";
 import { createClient } from "@/lib/supabase/client";
 
 type Msg = { mine: boolean; text: string; at: string; seen?: boolean };
@@ -28,6 +29,8 @@ export function Chat({ me }: { me: Me }) {
   const [needLogin, setNeedLogin] = useState(false);
   const sid = useRef("");
   const channel = useRef<RealtimeChannel | null>(null);
+  const inbox = useRef<RealtimeChannel | null>(null);
+  const self = useRef("");
   const run = useRef(0);
   const sent = useRef(0);
   const [busy, setBusy] = useState(false);
@@ -50,6 +53,7 @@ export function Chat({ me }: { me: Me }) {
     run.current++;
     const c = channel.current;
     channel.current = null;
+    if (inbox.current) { await db.removeChannel(inbox.current); inbox.current = null; }
     if (c) {
       await c.send({ type: "broadcast", event: "bye", payload: {} });
       await db.removeChannel(c);
@@ -69,15 +73,20 @@ export function Chat({ me }: { me: Me }) {
     const waiting = setTimeout(() => { if (!met) over("Stranger did not connect. Press Next."); }, 20000);
     const c = db.channel(`chat:${id}`, { config: { private: true, broadcast: { ack: true } } });
     channel.current = c;
-    c.on("broadcast", { event: "msg" }, ({ payload }) => {
+    self.current = (await db.auth.getSession()).data.session?.user.id ?? "";
+    // Messages arrive on a channel only the server can publish to.
+    const box = db.channel(`chatmsg:${id}`, { config: { private: true } });
+    inbox.current = box;
+    box.on("broadcast", { event: "msg" }, ({ payload }) => {
+      if (payload.from === self.current) return;
       setTyping(false);
       const got = String(payload.text).slice(0, 500);
       const text = isBlocked(got) ? "[message hidden by safety filter]" : got;
       setMessages((m) => [...m.slice(-199), { mine: false, text, at: now() }]);
       play("receive");
       if (!document.hidden) c.send({ type: "broadcast", event: "seen", payload: {} });
-    })
-      .on("broadcast", { event: "typing" }, () => {
+    }).subscribe();
+    c.on("broadcast", { event: "typing" }, () => {
         setTyping(true); play("typing");
         clearTimeout(typingTimer.current);
         typingTimer.current = setTimeout(() => setTyping(false), 4000);
@@ -133,7 +142,8 @@ export function Chat({ me }: { me: Me }) {
     if (isBlocked(text)) { setNote("Links, phone numbers and abusive words are not allowed."); return false; }
     sent.current = clock();
     typed.current = 0;
-    if ((await channel.current.send({ type: "broadcast", event: "msg", payload: { text } })) !== "ok") { setNote("Message not sent."); return false; }
+    const { error } = await db.rpc("send_chat", { sid: sid.current, body: text });
+    if (error) { setNote(error.message.includes("slow down") ? "Too fast. Wait a few seconds." : error.message.includes("filter") ? "That message is not allowed." : "Message not sent."); return false; }
     setNote("");
     setMessages((m) => [...m, { mine: true, text, at: now() }]);
     play("send");
@@ -197,7 +207,15 @@ export function Chat({ me }: { me: Me }) {
   }
 
   return (
-    <main className="fixed inset-0 z-30 mx-auto flex max-w-lg flex-col bg-bg">
+    <main className="fixed inset-0 z-30 flex flex-col bg-bg md:pl-72" onKeyDown={(e) => { if (e.key === "Escape" && (state === "chatting" || state === "ended")) search(); }}>
+      <ChatSidebar>
+        {matched && partner && (
+          <div className="rounded-2xl border border-line p-3 text-sm">
+            <p className="font-semibold">{flag(partner.country)} {partner.name ?? "Stranger"}</p>
+            <p className="text-muted">{[country, ...partner.languages, ...partner.interests].filter(Boolean).join(", ")}</p>
+          </div>
+        )}
+      </ChatSidebar>
       <header className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2">
         <Link href="/" aria-label="Home"><Image unoptimized={!!(matched && partner?.avatar)} referrerPolicy="no-referrer" src={(matched && partner?.avatar) || "/logo.png"} alt="" width={40} height={40} className={`size-10 object-cover ${matched && partner?.avatar ? "rounded-full" : ""}`} /></Link>
         <div className="mr-auto min-w-0">
@@ -215,7 +233,7 @@ export function Chat({ me }: { me: Me }) {
         </div>
       )}
       <Sponsor placement="banner" />
-      <div className="flex-1 space-y-2 overflow-y-auto p-3">
+      <div className="flex-1 space-y-2 overflow-y-auto p-3 md:px-[max(1rem,calc((100%-48rem)/2))]">
         {state === "idle" && (
           <form className="space-y-4" onSubmit={begin}>
             <h1 className="text-2xl font-bold">Meet a stranger</h1>
@@ -261,7 +279,7 @@ export function Chat({ me }: { me: Me }) {
         )}
       </div>
       {state !== "idle" && (
-        <footer className="bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <footer className="bg-surface p-2 md:px-[max(1rem,calc((100%-48rem)/2))] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {matched && <div className="mb-2 flex justify-end gap-2 text-sm">
             <button className={`${btn} rounded-full`} onClick={() => once(async () => { await drop(); setState("ended"); })} disabled={busy || state === "ended"}>End</button>
             <button aria-label="Save chat" className={`${btn} rounded-full`} onClick={() => once(save)} disabled={busy || !messages.length}><Save className="size-4" /></button>

@@ -5,6 +5,8 @@ import { ThemeProvider } from "next-themes";
 import Image from "next/image";
 import { Background } from "@/components/app-tools";
 import { HomeOnly } from "@/components/home-only";
+import { Analytics } from "@/components/analytics";
+import { GooglePrompt } from "@/components/google-prompt";
 import { Menu } from "@/components/menu";
 import "@fontsource-variable/inter";
 import "./globals.css";
@@ -30,6 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <Background />
+          <GooglePrompt />
+          <Analytics />
           <header className="border-b border-line">
             <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-5 py-4 text-sm">
               <Link href="/" className="mr-auto flex items-center gap-2 text-base font-bold"><Image src="/logo.png" alt="" width={32} height={32} /><span>TwoStranger<span className="text-primary">.my</span></span></Link>
