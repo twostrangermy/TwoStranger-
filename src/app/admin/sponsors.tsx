@@ -45,6 +45,15 @@ export function Sponsors() {
     await load(); setBusy(false);
   }
 
+  async function edit(e: React.FormEvent<HTMLFormElement>, id: number) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget), get = (k: string) => String(f.get(k)).trim();
+    setBusy(true);
+    const { error } = await db.from("sponsors").update({ title: get("title"), body: get("body"), button: get("button"), url: get("url"), ends_on: get("ends_on") || null, placement: get("placement") }).eq("id", id);
+    setNote(error ? "Could not save changes." : "Saved.");
+    await load(); setBusy(false);
+  }
+
   async function change(ad: Ad, remove: boolean) {
     if (remove && !window.confirm("Delete this sponsor?")) return;
     setBusy(true);
@@ -84,6 +93,14 @@ export function Sponsors() {
           <p className="mr-auto">{ad.title}<small className="block text-muted">{ad.placement}, {ad.clicks} clicks{ad.ends_on && `, ends ${ad.ends_on}`}</small></p>
           <button disabled={busy} className={small} onClick={() => change(ad, false)}>{ad.active ? "Pause" : "Resume"}</button>
           <button disabled={busy} className={small} onClick={() => change(ad, true)}>Delete</button>
+          <details className="w-full"><summary className="cursor-pointer text-sm">Edit ({ad.active ? "active" : "paused"})</summary>
+            <form onSubmit={(e) => edit(e, ad.id)} className="mt-2 space-y-2">
+              {(["title", "body", "button", "url"] as const).map((k) => <input key={k} name={k} aria-label={k} defaultValue={ad[k]} required={k !== "body"} className={field} />)}
+              <input name="ends_on" type="date" aria-label="End date" defaultValue={ad.ends_on ?? ""} className={field} />
+              <select name="placement" aria-label="Placement" defaultValue={ad.placement} className={field}><option value="native">Home page</option><option value="banner">Chat banner</option></select>
+              <button disabled={busy} className={small}>Save changes</button>
+            </form>
+          </details>
         </div>
       ))}
     </section>

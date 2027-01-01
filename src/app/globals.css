@@ -54,3 +54,5 @@ body { background: var(--bg); color: var(--fg); }
 .admin button { border-radius: 9999px; }
 
 html, body { overscroll-behavior-y: none; }
+
+.admin-light { --bg:#f7f8fa; --fg:#111318; --muted:#5b6472; --line:#e5e7eb; --surface:#fff; color-scheme:light; }
