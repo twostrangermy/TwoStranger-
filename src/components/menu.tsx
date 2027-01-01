@@ -11,7 +11,7 @@ import { ThemeToggle } from "./theme-toggle";
 type Item = [string, string, typeof Home];
 type Who = { member: boolean; signedIn: boolean; admin: boolean };
 
-export function Menu() {
+export function Menu({ extra }: { extra?: (close: () => void) => React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState<Who>({ member: false, signedIn: false, admin: false });
   const path = usePathname();
@@ -55,6 +55,7 @@ export function Menu() {
               <button type="button" aria-label="Close menu" className="rounded-full border border-line p-2 transition hover:rotate-90" onClick={() => setOpen(false)}><X className="size-4" /></button>
             </div>
             <div className="flex-1 overflow-y-auto px-3 pb-6">
+              {extra?.(() => setOpen(false))}
               {groups.map(([title, items], g) => (
                 <nav key={title} className="menu-item mt-4" style={{ animationDelay: `${g * 80 + 80}ms` }}>
                   <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{title}</p>

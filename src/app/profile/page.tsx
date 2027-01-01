@@ -10,6 +10,7 @@ import { intents } from "@/lib/safety";
 import { Photo } from "@/components/photo";
 import { VerifyEmail } from "@/components/verify-email";
 import { flag } from "@/lib/options";
+import { UsernameInput } from "@/components/username-input";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function Page({ searchParams }: Search) {
@@ -32,7 +33,7 @@ export default async function Page({ searchParams }: Search) {
       </div>
       <Form title="Edit details" submit="Save profile" action={saveProfile} message={(await searchParams).message}>
         <label className="block">Your name<input className={input} name="display_name" maxLength={40} defaultValue={p?.display_name ?? ""} /></label>
-        <label className="block">Username<input className={input} name="username" defaultValue={p?.username ?? ""} /></label>
+        <UsernameInput initial={p?.username ?? ""} />
         <Select name="country" label="Country" options={countries} value={p?.country} empty="Choose" />
         <Select name="languages" label="Language" options={languages} value={p?.languages?.[0]} empty="Choose" />
         <Select name="interests" label="Interest" options={interests} value={p?.interests?.[0]} empty="Choose" />

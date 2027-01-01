@@ -1,5 +1,5 @@
 "use client";
-import { Ban, Flag, Save, SkipForward, UserPlus, Volume2, VolumeX, X } from "lucide-react";
+import { SkipForward, UserPlus, Volume2, VolumeX, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Menu } from "@/components/menu";
@@ -12,9 +12,9 @@ import { play, toggleMute } from "@/lib/sound";
 import { Sponsor } from "@/components/sponsor";
 import { ChatSidebar } from "@/components/chat-sidebar";
 import { AutoNext } from "@/components/auto-next";
+import { Bubble, reactions, type Msg } from "@/components/bubble";
 import { createClient } from "@/lib/supabase/client";
 
-type Msg = { mine: boolean; text: string; at: string; seen?: boolean };
 type Partner = { avatar: string | null; name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[]; looking_for: string | null };
 export type Me = { country?: string | null; languages?: string[]; interests?: string[]; looking_for?: string | null };
 const btn = "rounded-lg border border-line px-3 py-2 disabled:opacity-40";
@@ -30,6 +30,9 @@ export function Chat({ me }: { me: Me }) {
   const [needLogin, setNeedLogin] = useState(false);
   const sid = useRef("");
   const channel = useRef<RealtimeChannel | null>(null);
+  const [reply, setReply] = useState("");
+  const [picked, setPicked] = useState("");
+  const [invite, setInvite] = useState(false);
   const inbox = useRef<RealtimeChannel | null>(null);
   const self = useRef("");
   const run = useRef(0);
@@ -88,7 +91,7 @@ export function Chat({ me }: { me: Me }) {
       setTyping(false);
       const got = String(payload.text).slice(0, 500);
       const text = isBlocked(got) ? "[message hidden by safety filter]" : got;
-      setMessages((m) => [...m.slice(-199), { mine: false, text, at: now() }]);
+      setMessages((m) => [...m.slice(-199), { id: String(payload.mid ?? crypto.randomUUID()), mine: false, text, at: now(), quote: payload.quote && !isBlocked(String(payload.quote)) ? String(payload.quote).slice(0, 120) : undefined }]);
       play("receive");
       if (!document.hidden) c.send({ type: "broadcast", event: "seen", payload: {} });
     }).subscribe();
@@ -97,6 +100,11 @@ export function Chat({ me }: { me: Me }) {
         clearTimeout(typingTimer.current);
         typingTimer.current = setTimeout(() => setTyping(false), 4000);
       })
+      .on("broadcast", { event: "react" }, ({ payload }) => {
+        const emoji = reactions.includes(payload.emoji) ? payload.emoji : undefined;
+        setMessages((m) => m.map((x) => (x.id === payload.mid ? { ...x, theirReaction: emoji } : x)));
+      })
+      .on("broadcast", { event: "friend" }, () => setInvite(true))
       .on("broadcast", { event: "seen" }, () => setMessages((m) => m.map((x) => (x.mine ? { ...x, seen: true } : x))))
       .on("broadcast", { event: "bye" }, () => over())
       .on("presence", { event: "sync" }, () => {
@@ -126,7 +134,7 @@ export function Chat({ me }: { me: Me }) {
     sid.current = "";
     setPartner(null);
     setAsked(false);
-    setMessages([]); setNote(""); setTyping(false); setNeedLogin(false); setState("searching");
+    setMessages([]); setNote(""); setTyping(false); setNeedLogin(false); setInvite(false); setReply(""); setPicked(""); setState("searching");
     while (mine === run.current) {
       const { data, error } = await db.rpc("find_match", filters.current);
       if (mine !== run.current) return;
@@ -148,10 +156,12 @@ export function Chat({ me }: { me: Me }) {
     if (isBlocked(text)) { setNote("Links, phone numbers and abusive words are not allowed."); return false; }
     sent.current = clock();
     typed.current = 0;
-    const { error } = await db.rpc("send_chat", { sid: sid.current, body: text });
+    const mid = crypto.randomUUID(), quote = reply || undefined;
+    const { error } = await db.rpc("send_chat", { sid: sid.current, body: text, mid, quote: quote ?? null });
     if (error) { setNote(error.message.includes("slow down") ? "Too fast. Wait a few seconds." : error.message.includes("filter") ? "That message is not allowed." : "Message not sent."); return false; }
     setNote("");
-    setMessages((m) => [...m, { mine: true, text, at: now() }]);
+    setMessages((m) => [...m, { id: mid, mine: true, text, at: now(), quote }]);
+    setReply("");
     play("send");
     return true;
   }
@@ -178,7 +188,8 @@ export function Chat({ me }: { me: Me }) {
   async function act(kind: "friend" | "block" | "report", reason?: string) {
     if (kind === "friend" && !(await member())) return;
     const { error } = await db.rpc("partner_action", { sid: sid.current, act: kind, reason, evidence: kind === "report" ? messages.slice(-20) : null });
-    if (error) return setNote(kind === "friend" ? "Both people need accounts before the chat starts." : "Action failed.");
+    if (error) return setNote(kind === "friend" ? "Create an account first, then send the request." : "Action failed.");
+    if (kind === "friend") channel.current?.send({ type: "broadcast", event: "friend", payload: {} });
     if (kind === "block") { await drop(); setState("ended"); }
     setNote({ friend: "Friend request saved.", block: "Stranger blocked.", report: "Report sent." }[kind]);
   }
@@ -187,6 +198,13 @@ export function Chat({ me }: { me: Me }) {
     if (lock.current) return;
     lock.current = true; setBusy(true);
     try { await task(); } finally { lock.current = false; setBusy(false); }
+  }
+
+  function react(m: Msg, emoji: string) {
+    const next = m.myReaction === emoji ? undefined : emoji;
+    setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, myReaction: next } : x)));
+    channel.current?.send({ type: "broadcast", event: "react", payload: { mid: m.id, emoji: next ?? null } });
+    setPicked("");
   }
 
   const matched = state === "chatting" || state === "ended";
@@ -230,7 +248,21 @@ export function Chat({ me }: { me: Me }) {
         </div>
         {matched && <button type="button" aria-label="Add friend" disabled={busy || asked} className={`rounded-full border border-line p-2.5 transition active:scale-90 disabled:opacity-40 ${messages.length >= 8 && !asked ? "animate-pulse bg-primary-strong text-white" : ""}`} onClick={addFriend}><UserPlus className="size-5" /></button>}
         <button type="button" aria-label={muted ? "Turn sound on" : "Turn sound off"} className="rounded-full border border-line p-2.5 transition active:scale-90" onClick={() => setMuted(toggleMute())}>{muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</button>
-        <Menu />
+        <Menu extra={matched ? (close) => {
+          const item = "w-full rounded-2xl px-3 py-2.5 text-left hover:bg-surface disabled:opacity-40";
+          const run = (task: () => Promise<unknown>) => { close(); once(task); };
+          return (
+            <div className="mt-4 border-b border-line pb-3">
+              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">This chat</p>
+              <button className={item} disabled={busy || state === "ended"} onClick={() => run(async () => { await drop(); setState("ended"); })}>End chat</button>
+              <button className={item} disabled={busy || !messages.length} onClick={() => run(save)}>Save chat</button>
+              <button className={item} disabled={busy} onClick={() => run(() => act("block"))}>Block</button>
+              <details><summary className={`${item} cursor-pointer`}>Report</summary>
+                {["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => <button key={r} className={`${item} pl-8 capitalize`} onClick={() => run(() => act("report", r))}>{r}</button>)}
+              </details>
+            </div>
+          );
+        } : undefined} />
       </header>
       {matched && partner && (
         <div className="flex flex-wrap gap-1 border-b border-line px-3 py-2 text-xs">
@@ -266,11 +298,23 @@ export function Chat({ me }: { me: Me }) {
           </div>
         )}
         {matched && messages.map((m, i) => (
-          <div key={i} className={m.mine ? "text-right" : ""}>
-            <p className={`inline-block max-w-[85%] break-words rounded-2xl px-3 py-2 text-left ${m.mine ? "rounded-br-sm bg-primary-strong text-white" : "rounded-bl-sm bg-surface"}`}>{m.text} <small className="opacity-60">{m.at}</small></p>
-            {i === lastMine && <p className="pr-1 text-xs text-muted">{m.seen ? "Seen" : "Sent"}</p>}
+          <div key={m.id}>
+            <Bubble m={m} open={picked === m.id && state === "chatting"} onOpen={() => setPicked(picked === m.id ? "" : m.id)}
+              onReply={() => { setReply(m.text.slice(0, 120)); setPicked(""); }} onReact={(emoji) => react(m, emoji)} />
+            {i === lastMine && <p className="pr-1 text-right text-xs text-muted">{m.seen ? "Seen" : "Sent"}</p>}
           </div>
         ))}
+        {invite && matched && (
+          <div className="rise rounded-2xl border border-primary bg-surface p-3 text-sm">
+            <p className="font-semibold">{partner?.name ?? "The stranger"} sent you a friend request</p>
+            <p className="mt-2 flex flex-wrap gap-2">
+              <button className={btn} onClick={() => once(async () => { await act("friend"); })}>Accept</button>
+              <a className={btn} href="/register" target="_blank">Sign up</a>
+              <a className={btn} href="/login" target="_blank">Log in</a>
+            </p>
+            <p className="mt-1 text-xs text-muted">No account? Sign up with email to keep this request, then press Accept.</p>
+          </div>
+        )}
         {typing && <p className="w-fit animate-pulse rounded-2xl bg-surface px-3 py-2 text-muted">typing •••</p>}
         <div ref={end} />
         {state === "chatting" && messages.length >= 8 && !asked && (
@@ -287,12 +331,12 @@ export function Chat({ me }: { me: Me }) {
       </div>
       {state !== "idle" && (
         <footer className="bg-surface p-2 md:px-[max(1rem,calc((100%-48rem)/2))] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          {matched && <div className="mb-2 flex justify-end gap-2 text-sm">
-            <button className={`${btn} rounded-full`} onClick={() => once(async () => { await drop(); setState("ended"); })} disabled={busy || state === "ended"}>End</button>
-            <button aria-label="Save chat" className={`${btn} rounded-full`} onClick={() => once(save)} disabled={busy || !messages.length}><Save className="size-4" /></button>
-            <button aria-label="Block" className={`${btn} rounded-full`} disabled={busy} onClick={() => once(() => act("block"))}><Ban className="size-4" /></button>
-            <Select name="report" label="Report" noEmpty icon={<Flag className="size-4" />} options={["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => [r, r])} onPick={(r) => act("report", r)} />
-          </div>}
+          {reply && (
+            <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-primary bg-bg px-3 py-1 text-sm">
+              <span className="min-w-0 flex-1 truncate text-muted">Replying to: {reply}</span>
+              <button type="button" aria-label="Cancel reply" onClick={() => setReply("")}>✕</button>
+            </div>
+          )}
           {state === "chatting" && !messages.some((m) => m.mine) && (
             <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
               {icebreakers.map((t) => <button key={t} type="button" className={`${btn} rounded-full`} onClick={() => deliver(t)}>{t}</button>)}
