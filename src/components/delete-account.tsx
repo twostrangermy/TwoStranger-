@@ -7,6 +7,11 @@ export function DeleteAccount() {
   async function remove() {
     setState("busy");
     const db = createClient();
+    const id = (await db.auth.getUser()).data.user?.id;
+    if (id) {
+      const { data: files } = await db.storage.from("avatars").list(id);
+      if (files?.length && (await db.storage.from("avatars").remove(files.map((x) => `${id}/${x.name}`))).error) return setState("failed");
+    }
     const { error } = await db.rpc("delete_my_account");
     if (error) return setState("failed");
     await db.auth.signOut({ scope: "local" });

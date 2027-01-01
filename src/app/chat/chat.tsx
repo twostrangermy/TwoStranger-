@@ -62,8 +62,12 @@ export function Chat({ me }: { me: Me }) {
     if (mine !== run.current) return;
     let met = false;
     db.rpc("partner_info", { sid: id }).then(({ data }) => { if (mine === run.current) setPartner(data as Partner); });
-    const over = () => { if (mine === run.current) setState("ended"); };
-    const c = db.channel(`chat:${id}`, { config: { private: true } });
+    let gone: ReturnType<typeof setTimeout> | undefined;
+    let lost: ReturnType<typeof setTimeout> | undefined;
+    const clear = () => { clearTimeout(gone); clearTimeout(lost); clearTimeout(waiting); };
+    const over = (why = "") => { clear(); if (mine === run.current) { setNote(why); setState("ended"); } };
+    const waiting = setTimeout(() => { if (!met) over("Stranger did not connect. Press Next."); }, 20000);
+    const c = db.channel(`chat:${id}`, { config: { private: true, broadcast: { ack: true } } });
     channel.current = c;
     c.on("broadcast", { event: "msg" }, ({ payload }) => {
       setTyping(false);
@@ -79,25 +83,31 @@ export function Chat({ me }: { me: Me }) {
         typingTimer.current = setTimeout(() => setTyping(false), 4000);
       })
       .on("broadcast", { event: "seen" }, () => setMessages((m) => m.map((x) => (x.mine ? { ...x, seen: true } : x))))
-      .on("broadcast", { event: "bye" }, over)
+      .on("broadcast", { event: "bye" }, () => over())
       .on("presence", { event: "sync" }, () => {
         const people = Object.keys(c.presenceState()).length;
-        if (people > 1) { met = true; setNote(""); }
-        else if (met) over();
+        if (people > 1) { met = true; clearTimeout(gone); clearTimeout(waiting); setNote(""); }
+        // A short network drop must not end the chat.
+        else if (met) { setNote("Stranger is reconnecting..."); clearTimeout(gone); gone = setTimeout(() => over(), 8000); }
       })
       .subscribe((status) => {
-        if (status === "SUBSCRIBED") { setState("chatting"); setNote("Waiting for stranger to connect..."); c.track({}); }
-        if (status === "CHANNEL_ERROR") {
+        if (mine !== run.current) return clear();
+        if (status === "SUBSCRIBED") { clearTimeout(lost); lost = undefined; setState("chatting"); setNote(met ? "" : "Waiting for stranger to connect..."); c.track({}); }
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          console.warn("chat channel", status);
           setNote("Reconnecting...");
-          db.from("chat_sessions").select("ended_at").eq("id", id).single().then(({ data }) => { if (data?.ended_at) { setNote(""); over(); } });
+          lost ??= setTimeout(() => over("Connection lost. Press Next."), 20000);
+          db.from("chat_sessions").select("ended_at").eq("id", id).single().then(({ data }) => { if (data?.ended_at) over(); });
         }
       });
   }
 
   async function search() {
     setState("searching");
-    await drop();
+    const dropping = drop();
     const mine = run.current;
+    await dropping;
+    if (mine !== run.current) return;
     sid.current = "";
     setPartner(null);
     setAsked(false);
@@ -119,6 +129,7 @@ export function Chat({ me }: { me: Me }) {
 
   async function deliver(text: string) {
     if (!text || !channel.current || clock() - sent.current < 700) return false;
+    if (channel.current.state !== "joined") { setNote("Not connected yet. Your message was not sent."); return false; }
     if (isBlocked(text)) { setNote("Links, phone numbers and abusive words are not allowed."); return false; }
     sent.current = clock();
     typed.current = 0;

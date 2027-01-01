@@ -6,6 +6,11 @@ async function control(form: FormData) {
   "use server";
   const db = await createClient();
   const value = (k: string) => (form.get(k) === null ? null : String(form.get(k)));
+  const act = value("act"), target = value("target");
+  if (target && (act === "delete_user" || act === "remove_photo")) {
+    const { data: files } = await db.storage.from("avatars").list(target);
+    if (files?.length) await db.storage.from("avatars").remove(files.map((x) => `${target}/${x.name}`));
+  }
   await db.rpc("admin_control", { act: value("act"), target: value("target"), report: value("report"), note: value("note") });
   revalidatePath("/admin");
 }

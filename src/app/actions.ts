@@ -1,4 +1,5 @@
 "use server";
+import { TERMS_VERSION } from "@/lib/terms";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +27,7 @@ export async function startAsGuest(form: FormData) {
     if (error || !data.user) fail("/start", "Guest access failed. Please try again later.");
     id = data.user!.id;
   }
-  const { error } = await supabase.from("user_consents").insert({ user_id: id, terms_version: "draft", age_confirmed: true });
+  const { error } = await supabase.from("user_consents").insert({ user_id: id, terms_version: TERMS_VERSION, age_confirmed: true });
   if (error && error.code !== "23505") fail("/start", "Could not save your confirmation.");
   redirect("/chat");
 }
@@ -35,12 +36,24 @@ export async function register(form: FormData) {
   const input = credentials.safeParse(Object.fromEntries(form));
   if (!input.success || form.get("age") !== "on") fail("/register", "Enter a valid email, a password of 8 or more characters, and confirm your age.");
   const supabase = await createClient();
+  const current = (await supabase.auth.getUser()).data.user;
+  if (current?.is_anonymous) {
+    const upgraded = await supabase.auth.updateUser(input.data!, { emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` });
+    if (upgraded.error) fail("/register", `Registration failed: ${upgraded.error.message}`);
+    await supabase.auth.refreshSession();
+    await supabase.from("user_consents").insert({ user_id: current.id, terms_version: TERMS_VERSION, age_confirmed: true });
+    if (upgraded.data.user?.email) redirect("/profile");
+    fail("/login", "Check your email to confirm your account.");
+  }
   const { data, error } = await supabase.auth.signUp({
     ...input.data!,
     options: { captchaToken: captcha(form), emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` },
   });
   if (error) fail("/register", `Registration failed: ${error.message}`);
-  if (data.session) redirect("/profile");
+  if (data.session) {
+    await supabase.from("user_consents").insert({ user_id: data.user!.id, terms_version: TERMS_VERSION, age_confirmed: true });
+    redirect("/profile");
+  }
   fail("/login", "Check your email to confirm your account.");
 }
 

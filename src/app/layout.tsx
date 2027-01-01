@@ -32,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Background />
           <header className="border-b border-line">
             <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-5 py-4 text-sm">
-              <Link href="/" className="mr-auto flex items-center gap-2 text-base font-bold"><Image src="/logo.png" alt="" width={32} height={32} />TwoStranger<span className="text-primary">.my</span></Link>
+              <Link href="/" className="mr-auto flex items-center gap-2 text-base font-bold"><Image src="/logo.png" alt="" width={32} height={32} /><span>TwoStranger<span className="text-primary">.my</span></span></Link>
               <Menu />
             </nav>
           </header>
@@ -41,12 +41,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="border-t border-line">
             <div className="mx-auto flex max-w-5xl flex-wrap gap-5 px-5 py-8 text-sm text-muted">
               <span className="mr-auto">TwoStranger.my. For adults 18 and over.</span>
-              <Link href="/privacy">Privacy</Link>
-              <Link href="/terms">Terms</Link>
-              <Link href="/safety">Safety</Link>
-              <Link href="/about">About us</Link>
-              <Link href="/help">Help</Link>
-              <Link href="/contact">Contact</Link>
+              <Link className="py-2" href="/privacy">Privacy</Link>
+              <Link className="py-2" href="/terms">Terms</Link>
+              <Link className="py-2" href="/safety">Safety</Link>
+              <Link className="py-2" href="/about">About us</Link>
+              <Link className="py-2" href="/help">Help</Link>
+              <Link className="py-2" href="/contact">Contact</Link>
             </div>
           </footer>
           </HomeOnly>

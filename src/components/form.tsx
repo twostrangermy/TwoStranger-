@@ -17,7 +17,7 @@ export function Form({ title, message, action, submit, children }: {
 }
 
 export const Age = () => (
-  <label className="flex gap-2"><input type="checkbox" name="age" required />I confirm that I am 18 or older.</label>
+  <label className="flex gap-2"><input type="checkbox" name="age" required /><span>I am 18 or older and accept the <a className="underline" href="/terms" target="_blank">Terms</a> and <a className="underline" href="/privacy" target="_blank">Privacy Policy</a>.</span></label>
 );
 
 export const Credentials = () => (
