@@ -11,6 +11,7 @@ import { clock, icebreakers, intents, isBlocked } from "@/lib/safety";
 import { play, toggleMute } from "@/lib/sound";
 import { Sponsor } from "@/components/sponsor";
 import { ChatSidebar } from "@/components/chat-sidebar";
+import { AutoNext } from "@/components/auto-next";
 import { createClient } from "@/lib/supabase/client";
 
 type Msg = { mine: boolean; text: string; at: string; seen?: boolean };
@@ -69,7 +70,12 @@ export function Chat({ me }: { me: Me }) {
     let gone: ReturnType<typeof setTimeout> | undefined;
     let lost: ReturnType<typeof setTimeout> | undefined;
     const clear = () => { clearTimeout(gone); clearTimeout(lost); clearTimeout(waiting); };
-    const over = (why = "") => { clear(); if (mine === run.current) { setNote(why); setState("ended"); } };
+    const over = (why = "") => {
+      clear();
+      if (mine !== run.current) return;
+      setNote(why); setState("ended");
+      if (localStorage.getItem("match") === "auto") setTimeout(() => { if (mine === run.current) search(); }, 3000);
+    };
     const waiting = setTimeout(() => { if (!met) over("Stranger did not connect. Press Next."); }, 20000);
     const c = db.channel(`chat:${id}`, { config: { private: true, broadcast: { ack: true } } });
     channel.current = c;
@@ -237,6 +243,7 @@ export function Chat({ me }: { me: Me }) {
         {state === "idle" && (
           <form className="space-y-4" onSubmit={begin}>
             <h1 className="text-2xl font-bold">Meet a stranger</h1>
+            <AutoNext />
             {saved.length > 0 && <div className="flex flex-wrap gap-2">{saved.map((t) => <span key={t} className="rounded-full bg-primary/15 px-3 py-1 text-sm">{t}</span>)}</div>}
             <details open={saved.length === 0} className="rounded-2xl border border-line bg-surface p-4">
               <summary className="cursor-pointer font-semibold">Change my preferences</summary>

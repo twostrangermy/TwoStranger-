@@ -12,11 +12,13 @@ export function Sponsors() {
   const [db] = useState(createClient);
   const [ads, setAds] = useState<Ad[]>([]);
   const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState<Ad[]>([]);
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState("");
   const load = useCallback(async () => {
     const { data } = await db.from("sponsors").select("*").order("id", { ascending: false });
     setAds((data ?? []) as Ad[]);
+    setWaiting(((await db.from("sponsor_applications").select("*").eq("status", "pending").order("id")).data ?? []) as Ad[]);
   }, [db]);
   useEffect(() => { const t = setTimeout(load, 0); return () => clearTimeout(t); }, [load]);
 
@@ -33,6 +35,14 @@ export function Sponsors() {
     if (error) await db.storage.from("sponsors").remove([path]);
     else { form.reset(); setPreview(""); await load(); }
     setBusy(false); setNote(error ? "Could not save. The link must start with https://" : "Sponsor is live.");
+  }
+
+  async function review(ad: Ad, approve: boolean) {
+    setBusy(true);
+    const { error } = await db.rpc("review_sponsor", { app_id: ad.id, approve });
+    if (!error && !approve) await db.storage.from("sponsors").remove([ad.image_path]);
+    setNote(error ? "Review failed." : approve ? "Approved and live." : "Rejected.");
+    await load(); setBusy(false);
   }
 
   async function change(ad: Ad, remove: boolean) {
@@ -59,6 +69,15 @@ export function Sponsors() {
         <button disabled={busy} className="rounded-lg bg-primary-strong px-4 py-2 font-semibold text-white disabled:opacity-60">{busy ? "Please wait..." : "Add sponsor"}</button>
       </form>
       {note && <p role="status">{note}</p>}
+      {waiting.length > 0 && <h3 className="font-semibold">Waiting for approval</h3>}
+      {waiting.map((ad) => (
+        <div key={ad.id} className="space-y-2 rounded-2xl border border-line p-3">
+          <Image unoptimized src={imageUrl(ad.image_path)} alt="" width={240} height={140} className="max-h-36 w-auto rounded-lg" />
+          <p className="break-all text-sm">{ad.placement}: {ad.title}. {ad.body} [{ad.button}] {ad.url}</p>
+          <button disabled={busy} className={small} onClick={() => review(ad, true)}>Approve</button>{" "}
+          <button disabled={busy} className={small} onClick={() => review(ad, false)}>Reject</button>
+        </div>
+      ))}
       {ads.map((ad) => (
         <div key={ad.id} className="flex flex-wrap items-center gap-2 border-b border-line py-2">
           <Image unoptimized src={imageUrl(ad.image_path)} alt="" width={48} height={48} className="size-12 rounded-lg object-cover" />

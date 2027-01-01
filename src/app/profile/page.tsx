@@ -56,6 +56,7 @@ export default async function Page({ searchParams }: Search) {
           {user.is_anonymous && <p className="mt-1 text-sm text-muted">Logging out of a guest account cannot be undone.</p>}
         </form>
       </section>
+      {p?.username && <p className="px-5 pb-4 text-center"><Link className="underline" href={`/profile/${p.username}`}>View my public profile</Link></p>}
       <DeleteAccount />
     </>
   );

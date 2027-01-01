@@ -33,9 +33,9 @@ export function Menu() {
   const groups: [string, Item[]][] = [
     ["Menu", [["/", "Home", Home], ["/chat", "Start chat", MessageCircle]]],
     ["My account", who.member
-      ? [["/profile", "My profile", User], ["/friends", "Friends", Users], ["/notifications", "Notifications", Bell], ["/security", "2-step login", ShieldCheck], ...(who.admin ? [["/admin", "Admin panel", ShieldCheck] as Item] : [])]
+      ? [["/profile", "My profile", User], ["/friends", "Friends", Users], ["/notifications", "Notifications", Bell], ["/security", "2-step login", ShieldCheck], ["/settings", "Settings", ShieldCheck], ...(who.admin ? [["/admin", "Admin panel", ShieldCheck] as Item] : [])]
       : [["/login", "Log in", LogIn], ["/register", "Create account", UserPlus]]],
-    ["Help and legal", [["/how-it-works", "How it works", BookOpen], ["/about", "About us", BookOpen], ["/help", "Help", BookOpen], ["/contact", "Contact us", MessageCircle], ["/safety", "Safety", Shield], ["/privacy", "Privacy Policy", Lock], ["/terms", "Terms of Use", FileText]]],
+    ["Help and legal", [["/how-it-works", "How it works", BookOpen], ["/sponsor", "Sponsor us", BookOpen], ["/about", "About us", BookOpen], ["/help", "Help", BookOpen], ["/contact", "Contact us", MessageCircle], ["/safety", "Safety", Shield], ["/privacy", "Privacy Policy", Lock], ["/terms", "Terms of Use", FileText]]],
   ];
 
   async function logout() {
