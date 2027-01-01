@@ -17,10 +17,7 @@ export default async function Page({ searchParams }: Search) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const [{ data: p }, { data: saved }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).single(),
-    supabase.from("saved_chats").select("id, created_at, messages").eq("user_id", user.id).order("id", { ascending: false }).limit(10),
-  ]);
+  const { data: p } = await supabase.from("profiles").select("*").eq("id", user.id).single();
   return (
     <>
       <div className="mx-auto max-w-md px-5 pt-5">
@@ -43,15 +40,7 @@ export default async function Page({ searchParams }: Search) {
       </Form>
       <section className="mx-auto max-w-md space-y-3 px-5 pb-6">
         <Link href="/chat" className="block rounded-2xl bg-primary/15 py-3 text-center font-semibold">💬 Go to chat</Link>
-        {!!saved?.length && <h2 className="pt-2 font-semibold">Saved chats</h2>}
-        {saved?.map((c) => (
-          <details key={c.id} className="rounded-2xl border border-line bg-surface p-4">
-            <summary className="cursor-pointer">Chat on {new Date(c.created_at).toLocaleDateString("en-GB")}</summary>
-            <div className="mt-3 space-y-2">
-              {(c.messages as { mine: boolean; text: string }[]).map((m, i) => <p key={i} className={`w-fit max-w-[85%] break-words rounded-2xl px-3 py-2 text-sm ${m.mine ? "ml-auto bg-primary-strong text-white" : "border border-line bg-bg"}`}>{m.text}</p>)}
-            </div>
-          </details>
-        ))}
+        <Link href="/saved" className="block rounded-2xl border border-line bg-surface p-3">Saved chats</Link>
         <form action={logout}>
           <Submit className="w-full rounded-2xl border border-line bg-surface py-3 font-semibold">Log out</Submit>
           {user.is_anonymous && <p className="mt-1 text-sm text-muted">Logging out of a guest account cannot be undone.</p>}

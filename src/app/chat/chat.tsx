@@ -34,6 +34,7 @@ export function Chat({ me }: { me: Me }) {
   const [picked, setPicked] = useState("");
   const [invite, setInvite] = useState(false);
   const inbox = useRef<RealtimeChannel | null>(null);
+  const savedId = useRef<number | null>(null);
   const self = useRef("");
   const run = useRef(0);
   const sent = useRef(0);
@@ -91,7 +92,7 @@ export function Chat({ me }: { me: Me }) {
       setTyping(false);
       const got = String(payload.text).slice(0, 500);
       const text = isBlocked(got) ? "[message hidden by safety filter]" : got;
-      setMessages((m) => [...m.slice(-199), { id: String(payload.mid ?? crypto.randomUUID()), mine: false, text, at: now(), quote: payload.quote && !isBlocked(String(payload.quote)) ? String(payload.quote).slice(0, 120) : undefined }]);
+      setMessages((m) => [...m.slice(-999), { id: String(payload.mid ?? crypto.randomUUID()), mine: false, text, at: now(), quote: payload.quote && !isBlocked(String(payload.quote)) ? String(payload.quote).slice(0, 120) : undefined }]);
       play("receive");
       if (!document.hidden) c.send({ type: "broadcast", event: "seen", payload: {} });
     }).subscribe();
@@ -132,6 +133,7 @@ export function Chat({ me }: { me: Me }) {
     await dropping;
     if (mine !== run.current) return;
     sid.current = "";
+    savedId.current = null;
     setPartner(null);
     setAsked(false);
     setMessages([]); setNote(""); setTyping(false); setNeedLogin(false); setInvite(false); setReply(""); setPicked(""); setState("searching");
@@ -181,8 +183,10 @@ export function Chat({ me }: { me: Me }) {
 
   async function save() {
     if (!(await member())) return;
-    const { error } = await db.from("saved_chats").insert({ messages });
-    setNote(error ? "Could not save." : "Chat saved. See it on your profile.");
+    if (savedId.current) return setNote("Already saved. New messages are added automatically.");
+    const { data, error } = await db.from("saved_chats").insert({ messages, partner }).select("id").single();
+    savedId.current = data?.id ?? null;
+    setNote(error ? "Could not save." : "Chat saved. Find it under Saved chats.");
   }
 
   async function act(kind: "friend" | "block" | "report", reason?: string) {
@@ -206,6 +210,11 @@ export function Chat({ me }: { me: Me }) {
     channel.current?.send({ type: "broadcast", event: "react", payload: { mid: m.id, emoji: next ?? null } });
     setPicked("");
   }
+
+  // After saving, later messages in the same chat are added to the saved copy.
+  useEffect(() => {
+    if (savedId.current && messages.length) db.from("saved_chats").update({ messages }).eq("id", savedId.current).then();
+  }, [db, messages]);
 
   const matched = state === "chatting" || state === "ended";
   const country = countries.find(([c]) => c === partner?.country)?.[1];
