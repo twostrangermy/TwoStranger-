@@ -44,7 +44,7 @@ body { background: var(--bg); color: var(--fg); }
   .menu-item { animation: rise .4s ease both; }
 }
 @keyframes fade { from { opacity: 0; } }
-@keyframes slide { from { transform: translateX(100%); } }
+@keyframes slide { from { transform: translateX(-100%); } }
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

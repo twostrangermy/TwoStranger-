@@ -11,7 +11,7 @@ import { ThemeToggle } from "./theme-toggle";
 type Item = [string, string, typeof Home];
 type Who = { member: boolean; signedIn: boolean; admin: boolean };
 
-export function Menu({ extra }: { extra?: (close: () => void) => React.ReactNode }) {
+export function Menu()  {
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState<Who>({ member: false, signedIn: false, admin: false });
   const path = usePathname();
@@ -49,13 +49,12 @@ export function Menu({ extra }: { extra?: (close: () => void) => React.ReactNode
       <button type="button" aria-label="Open menu" aria-expanded={open} className="rounded-xl p-2 transition active:scale-90" onClick={() => setOpen(true)}><Bars className="size-6" /></button>
       {open && createPortal(
         <div className="menu-fade fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <aside role="dialog" aria-label="Menu" className="menu-slide ml-auto flex h-full w-80 max-w-[88%] flex-col rounded-l-3xl bg-bg text-fg shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <aside role="dialog" aria-label="Menu" className="menu-slide mr-auto flex h-full w-80 max-w-[88%] flex-col rounded-r-3xl bg-bg text-fg shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <p className="text-lg font-bold">TwoStranger<span className="text-primary">.my</span></p>
               <button type="button" aria-label="Close menu" className="rounded-full border border-line p-2 transition hover:rotate-90" onClick={() => setOpen(false)}><X className="size-4" /></button>
             </div>
             <div className="flex-1 overflow-y-auto px-3 pb-6">
-              {extra?.(() => setOpen(false))}
               {groups.map(([title, items], g) => (
                 <nav key={title} className="menu-item mt-4" style={{ animationDelay: `${g * 80 + 80}ms` }}>
                   <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{title}</p>

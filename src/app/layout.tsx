@@ -36,8 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Analytics />
           <header className="border-b border-line">
             <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-5 py-4 text-sm">
-              <Link href="/" className="mr-auto flex items-center gap-2 text-base font-bold"><Image src="/logo.png" alt="" width={32} height={32} /><span>TwoStranger<span className="text-primary">.my</span></span></Link>
               <Menu />
+              <Link href="/" className="mr-auto flex items-center gap-2 text-base font-bold"><Image src="/logo.png" alt="" width={32} height={32} /><span>TwoStranger<span className="text-primary">.my</span></span></Link>
             </nav>
           </header>
           {children}

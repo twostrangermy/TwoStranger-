@@ -1,5 +1,5 @@
 "use client";
-import { SkipForward, UserPlus, Volume2, VolumeX, X } from "lucide-react";
+import { SkipForward, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Menu } from "@/components/menu";
@@ -13,6 +13,7 @@ import { Sponsor } from "@/components/sponsor";
 import { ChatSidebar } from "@/components/chat-sidebar";
 import { AutoNext } from "@/components/auto-next";
 import { Bubble, reactions, type Msg } from "@/components/bubble";
+import { ChatMenu } from "@/components/chat-menu";
 import { createClient } from "@/lib/supabase/client";
 
 type Partner = { avatar: string | null; name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[]; looking_for: string | null };
@@ -250,28 +251,19 @@ export function Chat({ me }: { me: Me }) {
         )}
       </ChatSidebar>
       <header className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2">
+        <Menu />
         <Link href="/" aria-label="Home"><Image unoptimized={!!(matched && partner?.avatar)} referrerPolicy="no-referrer" src={(matched && partner?.avatar) || "/logo.png"} alt="" width={40} height={40} className={`size-10 object-cover ${matched && partner?.avatar ? "rounded-full" : ""}`} /></Link>
         <div className="mr-auto min-w-0">
           <p className="truncate font-semibold">{matched ? `${flag(partner?.country)} ${partner?.name ?? "Stranger"}` : "TwoStranger.my"}</p>
           <p className="truncate text-xs text-muted">{state === "chatting" ? typing ? <span className="text-primary">typing...</span> : <><span className="text-success">●</span> Online{country ? ` from ${country}` : ""}</> : state === "ended" ? "Disconnected" : state === "searching" ? "Searching..." : "Ready to chat"}</p>
         </div>
-        {matched && <button type="button" aria-label="Add friend" disabled={busy || asked} className={`rounded-full border border-line p-2.5 transition active:scale-90 disabled:opacity-40 ${messages.length >= 8 && !asked ? "animate-pulse bg-primary-strong text-white" : ""}`} onClick={addFriend}><UserPlus className="size-5" /></button>}
-        <button type="button" aria-label={muted ? "Turn sound on" : "Turn sound off"} className="rounded-full border border-line p-2.5 transition active:scale-90" onClick={() => setMuted(toggleMute())}>{muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</button>
-        <Menu extra={matched ? (close) => {
-          const item = "w-full rounded-2xl px-3 py-2.5 text-left hover:bg-surface disabled:opacity-40";
-          const run = (task: () => Promise<unknown>) => { close(); once(task); };
-          return (
-            <div className="mt-4 border-b border-line pb-3">
-              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">This chat</p>
-              <button className={item} disabled={busy || state === "ended"} onClick={() => run(async () => { await drop(); setState("ended"); })}>End chat</button>
-              <button className={item} disabled={busy || !messages.length} onClick={() => run(save)}>Save chat</button>
-              <button className={item} disabled={busy} onClick={() => run(() => act("block"))}>Block</button>
-              <details><summary className={`${item} cursor-pointer`}>Report</summary>
-                {["harassment", "spam", "threats", "inappropriate", "impersonation", "other"].map((r) => <button key={r} className={`${item} pl-8 capitalize`} onClick={() => run(() => act("report", r))}>{r}</button>)}
-              </details>
-            </div>
-          );
-        } : undefined} />
+        {matched && <>
+          <button type="button" aria-label="Add friend" disabled={busy || asked} className={`rounded-full border border-line p-2 disabled:opacity-40 ${messages.length >= 8 && !asked ? "animate-pulse bg-primary-strong text-white" : ""}`} onClick={addFriend}><UserPlus className="size-5" /></button>
+          <ChatMenu busy={busy} ended={state === "ended"} hasMessages={messages.length > 0} asked={asked} muted={muted}
+            onFriend={addFriend} onSave={() => once(save)} onSound={() => setMuted(toggleMute())}
+            onEnd={() => once(async () => { await drop(); setState("ended"); })}
+            onBlock={() => once(() => act("block"))} onReport={(r) => once(() => act("report", r))} />
+        </>}
       </header>
       {matched && partner && (
         <div className="flex flex-wrap gap-1 border-b border-line px-3 py-2 text-xs">
