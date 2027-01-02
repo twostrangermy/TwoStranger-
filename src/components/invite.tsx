@@ -8,11 +8,20 @@ const levels = [[20, "Star inviter"], [5, "Connector"], [1, "Inviter"]] as const
 export function Invite() {
   const [info, setInfo] = useState<{ code: string; count: number } | null>(null);
   const [note, setNote] = useState("");
-  useEffect(() => { createClient().rpc("my_invite").then(({ data }) => setInfo(data)); }, []);
+  const [name, setName] = useState("");
+  useEffect(() => {
+    const db = createClient();
+    db.rpc("my_invite").then(({ data }) => setInfo(data));
+    db.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) return;
+      const { data } = await db.from("profiles").select("username").eq("id", session.user.id).maybeSingle();
+      setName(data?.username ?? "");
+    });
+  }, []);
   if (!info) return null;
   const badge = levels.find(([min]) => info.count >= min)?.[1];
   async function share() {
-    const url = `${window.location.origin}/i/${info!.code}`;
+    const url = `${window.location.origin}/${name ? encodeURIComponent(name) : "i"}/${info!.code}`;
     if (navigator.share) await navigator.share({ title: "Chat with me on TwoStranger.my", url }).catch(() => {});
     else await navigator.clipboard.writeText(url).then(() => setNote("Link copied."), () => setNote(url));
   }

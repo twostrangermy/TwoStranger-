@@ -9,6 +9,7 @@ import { Analytics } from "@/components/analytics";
 import { GooglePrompt } from "@/components/google-prompt";
 import { Menu } from "@/components/menu";
 import "@fontsource-variable/inter";
+import "@fontsource/noto-color-emoji";
 import "./globals.css";
 
 const title = "TwoStranger.my | Random anonymous chat with strangers";

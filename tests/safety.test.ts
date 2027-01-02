@@ -8,9 +8,17 @@ describe("chat filter", () => {
   it.each(["visit https://bad.example", "go to scam.com", "call 012-345 6789"])("blocks %s", (text) => expect(isBlocked(text)).toBe(true));
   it.each(["Hello, how are you?", "I am 25 years old", "কেমন আছেন?"])("allows %s", (text) => expect(isBlocked(text)).toBe(false));
   it("never blocks a quick message or suggestion", () => {
-    const asked = ["hi", "how are you", "where are you from", "your name", "how old", "wyd", "food", "bye", "i am fine", "salam", "xyz"];
+    const asked = ["hi", "how are you", "where are you from", "have you eaten?", "thanks", "are you married?", "do you like tea?", "send photo", "bye", "i am fine", "salam", "xyz"];
     const all = languages.flatMap(([l]) => [...openers(l), ...asked.flatMap((m) => replies(m, l, "BD"))]);
     expect(all.filter(isBlocked)).toEqual([]);
+  });
+  it("matches everyday questions", () => {
+    expect(replies("আপনি কি খাবার খেয়েছেন?", "Bangla")).toContain("না, এখনও খাইনি।");
+    expect(replies("Have you eaten?", "English")).toContain("Not yet.");
+    expect(replies("আপনার বাসা কোথায়?", "Bangla")).toEqual([]);
+    expect(replies("Where do you live?", "English")).toEqual([]);
+    expect(replies("Hi! How are you?", "English")[0]).toContain("I'm fine");
+    expect(replies("Doing great! And you?", "English")).not.toContain("Yes, I have. And you?");
   });
   it("answers in the chosen language only", () => {
     expect(replies("কেমন আছেন", "Bangla")[0]).toBe("আমি ভালো আছি আলহামদুলিল্লাহ, আপনি কেমন আছেন?");

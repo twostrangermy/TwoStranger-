@@ -27,6 +27,9 @@ const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "
 export function Chat({ me }: { me: Me }) {
   const [partner, setPartner] = useState<Partner | null>(null);
   const [db] = useState(createClient);
+  const [leaving, setLeaving] = useState(false);
+  // Ask before dropping a live chat, in case Next was tapped by mistake.
+  const next = () => { if (state === "chatting") setLeaving(true); else search(); };
   const [state, setState] = useState<"idle" | "searching" | "chatting" | "ended">("idle");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
@@ -131,6 +134,7 @@ export function Chat({ me }: { me: Me }) {
   }
 
   async function search(patience?: number) {
+    setLeaving(false);
     setState("searching");
     const dropping = drop();
     const mine = run.current;
@@ -264,7 +268,19 @@ export function Chat({ me }: { me: Me }) {
   }
 
   return (
-    <main className="fixed inset-0 z-30 flex flex-col bg-bg md:pl-72" onKeyDown={(e) => { if (e.key === "Escape" && (state === "chatting" || state === "ended")) search(); }}>
+    <main className="fixed inset-0 z-30 flex flex-col bg-bg md:pl-72" onKeyDown={(e) => { if (e.key === "Escape" && (state === "chatting" || state === "ended")) next(); }}>
+      {leaving && state === "chatting" && (
+        <div role="alertdialog" aria-modal="true" aria-label="Leave this chat?" className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 p-6">
+          <div className="w-full max-w-xs space-y-3 rounded-3xl border border-line bg-surface p-5 text-center">
+            <p className="font-bold">Leave this chat?</p>
+            <p className="text-sm text-muted">You will be matched with a new stranger.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" autoFocus className="btn" onClick={() => setLeaving(false)}>Stay</button>
+              <button type="button" className="btn btn-primary" onClick={() => { setLeaving(false); search(); }}><SkipForward className="size-4" />Next</button>
+            </div>
+          </div>
+        </div>
+      )}
       <ChatSidebar>
         {matched && partner && (
           <div className="rounded-2xl border border-line p-3 text-sm">
@@ -347,7 +363,7 @@ export function Chat({ me }: { me: Me }) {
           <div className="rise flex items-center gap-2 rounded-2xl border border-line bg-surface p-3 text-sm"><span className="flex-1">Enjoying the chat? Send a friend request.</span><button className="rounded-full bg-primary-strong px-3 py-1.5 font-semibold text-white" onClick={addFriend}>Add friend</button><button aria-label="Not now" onClick={() => setAsked(true)}><X className="size-4" /></button></div>
         )}
         {state === "ended" && (
-          <div className="rise space-y-3 py-6 text-center"><p className="text-muted">The stranger has left or the chat ended.</p><button className="inline-flex items-center gap-2 rounded-full bg-primary-strong px-7 py-3 font-semibold text-white" onClick={() => search()}><SkipForward className="size-5" />Next stranger</button></div>
+          <div className="rise space-y-3 py-6 text-center"><p className="text-muted">The stranger has left or the chat ended.</p><button className="inline-flex items-center gap-2 rounded-full bg-primary-strong px-7 py-3 font-semibold text-white" onClick={next}><SkipForward className="size-5" />Next stranger</button></div>
         )}
         {note && <p role="status" className="text-center text-sm text-muted">{note}</p>}
         {busy && <p role="status" className="animate-pulse text-center text-sm text-muted">Please wait...</p>}
@@ -369,7 +385,7 @@ export function Chat({ me }: { me: Me }) {
             </div>
           )}
           <form onSubmit={send} className="flex gap-2">
-            <button type="button" className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={state === "searching"} onClick={() => search()}><SkipForward className="size-4" />Next</button>
+            <button type="button" className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={state === "searching"} onClick={next}><SkipForward className="size-4" />Next</button>
             <input name="text" maxLength={500} autoComplete="off" aria-label="Message" disabled={state !== "chatting"} placeholder={state === "chatting" ? "Type a message" : state === "searching" ? "Connecting..." : "Chat ended"}
               className="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2 disabled:opacity-50"
               onChange={() => {
