@@ -71,15 +71,18 @@ html, body { overscroll-behavior-y: none; }
 .orbit { position: absolute; inset: 1rem; }
 .orbit em { position: absolute; font-style: normal; font-size: 1.6rem; }
 .orbit em:nth-child(1) { top: -.5rem; left: 45%; } .orbit em:nth-child(2) { bottom: 1rem; left: 0; } .orbit em:nth-child(3) { bottom: 1rem; right: 0; }
-.scene { display: flex; justify-content: space-around; align-items: center; height: 11rem; border: 1px solid var(--line); border-radius: 1.5rem; background: linear-gradient(135deg, #8b5cf622, #0ea5e922); }
-.scene span { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 9999px; background: var(--surface); border: 1px solid var(--line); color: #8b5cf6; box-shadow: 0 8px 24px #8b5cf633; }
 @media (prefers-reduced-motion: no-preference) {
   .radar i { animation: ping-ring 2.4s ease-out infinite; }
   .radar i:nth-child(2) { animation-delay: .6s; } .radar i:nth-child(3) { animation-delay: 1.2s; }
   .radar b, .orbit { animation: spin 3s linear infinite; }
   .orbit { animation-duration: 9s; }
-  .scene span { animation: float 3s ease-in-out infinite; }
-  .scene span:nth-child(2) { animation-delay: .5s; } .scene span:nth-child(3) { animation-delay: 1s; }
 }
 @keyframes ping-ring { 0% { transform: scale(.7); opacity: .7; } 100% { transform: scale(1.15); opacity: 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 6px; height: 6px; border-radius: 9999px; background: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .dots i { animation: hop 1s ease-in-out infinite; }
+  .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+}
+@keyframes hop { 30% { transform: translateY(-5px); } }
