@@ -57,7 +57,7 @@ export function Background() {
       const count = ((data ?? []) as { status: string; unread: number }[]).reduce((n, r) => n + Number(r.unread) + (r.status === "incoming" ? 1 : 0), 0);
       if (last !== null && count > last) {
         play("receive");
-        if (window.Notification?.permission === "granted") (await navigator.serviceWorker.ready).showNotification("TwoStranger.my", { body: "You have a new message or friend request.", icon: "/icon.png", data: "/notifications", tag: "ts" });
+        if (window.Notification?.permission === "granted") (await navigator.serviceWorker.ready).showNotification("TwoStranger.my", { body: "You have a new message or friend request.", icon: "/icon.png", badge: "/badge.png", data: "/notifications", tag: "ts" });
       }
       last = count;
     };

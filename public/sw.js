@@ -18,6 +18,6 @@ self.addEventListener("push", (event) => {
   event.waitUntil(windows().then((list) => {
     // No alert for a chat the person is already looking at.
     if (data.url === "/chat" && list.some((c) => c.visibilityState === "visible" && new URL(c.url).pathname === "/chat")) return;
-    return self.registration.showNotification(data.title || "TwoStranger.my", { body: data.body || "You have a new notification.", icon: "/icon.png", badge: "/icon.png", image: data.image, tag: data.tag || "ts", renotify: true, data: data.url || "/notifications" });
+    return self.registration.showNotification(data.title || "TwoStranger.my", { body: data.body || "You have a new notification.", icon: "/icon.png", badge: "/badge.png", image: data.image, tag: data.tag || "ts", renotify: true, data: data.url || "/notifications" });
   }));
 });
