@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PartnerCard } from "@/components/partner-card";
@@ -17,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!c) notFound();
   return (
     <main className="mx-auto min-h-[60vh] max-w-lg space-y-3 px-4 py-6">
-      <div className="flex justify-between"><Link href="/saved" className="chip">Back</Link><DeleteSaved id={c.id} /></div>
+      <div className="flex justify-between"><Link href="/saved" className="btn"><ArrowLeft className="size-4" />Back</Link><DeleteSaved id={c.id} /></div>
       <div className="rounded-2xl border border-line bg-surface p-3"><PartnerCard partner={c.partner} date={c.created_at} /></div>
       {(c.messages as Line[]).map((m, i) => (
         <div key={i} className={m.mine ? "text-right" : ""}>

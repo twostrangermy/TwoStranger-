@@ -1,4 +1,5 @@
 "use client";
+import { MailCheck } from "lucide-react";
 import { useState } from "react";
 import { Captcha } from "./captcha";
 import { createClient } from "@/lib/supabase/client";
@@ -13,7 +14,7 @@ export function VerifyEmail({ email }: { email: string }) {
   }
   return (
     <div className="rounded-2xl border border-line bg-surface p-4 text-center">
-      <button type="button" onClick={send} className="font-semibold text-primary">Verify my email</button>
+      <button type="button" onClick={send} className="btn btn-primary"><MailCheck className="size-4" />Verify my email</button>
       <Captcha onToken={setToken} />
       {note && <p role="status" className="mt-1 text-sm text-muted">{note}</p>}
     </div>

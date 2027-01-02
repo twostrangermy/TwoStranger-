@@ -1,3 +1,4 @@
+import { BadgeCheck, BookOpen, Eye, LogOut, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logout, saveProfile } from "@/app/actions";
@@ -24,7 +25,7 @@ export default async function Page({ searchParams }: Search) {
         <div className="rounded-3xl bg-gradient-to-br from-primary/30 to-sky-500/20 p-5 text-center">
           <Photo userId={user.id} url={p?.avatar_url ?? null} canUpload={!user.is_anonymous} />
           <h1 className="mt-2 text-2xl font-bold">{flag(p?.country)} {p?.display_name || p?.username || "Your profile"}</h1>
-          {p?.email_verified && <p className="text-sm text-success">✓ Email verified</p>}
+          {p?.email_verified && <p className="text-sm text-success"><BadgeCheck className="mr-1 inline size-4" />Email verified</p>}
         </div>
         {user.email && !p?.email_verified && user.app_metadata.provider === "email" && <div className="mt-3"><VerifyEmail email={user.email} /></div>}
       </div>
@@ -39,14 +40,14 @@ export default async function Page({ searchParams }: Search) {
         <label className="flex gap-2"><input type="checkbox" name="is_public" defaultChecked={p?.is_public} />Show my name, photo and bio to others</label>
       </Form>
       <section className="mx-auto max-w-md space-y-3 px-5 pb-6">
-        <Link href="/chat" className="block rounded-2xl bg-primary/15 py-3 text-center font-semibold">💬 Go to chat</Link>
-        <Link href="/saved" className="block rounded-2xl border border-line bg-surface p-3">Saved chats</Link>
+        <Link href="/chat" className="btn btn-primary w-full !py-3"><MessageCircle className="size-4" />Go to chat</Link>
+        <Link href="/saved" className="btn w-full !py-3"><BookOpen className="size-4" />Saved chats</Link>
         <form action={logout}>
-          <Submit className="w-full rounded-2xl border border-line bg-surface py-3 font-semibold">Log out</Submit>
+          <Submit className="w-full rounded-2xl border border-line bg-surface py-3 font-semibold"><LogOut className="size-4" />Log out</Submit>
           {user.is_anonymous && <p className="mt-1 text-sm text-muted">Logging out of a guest account cannot be undone.</p>}
         </form>
       </section>
-      {p?.username && <p className="px-5 pb-4 text-center"><Link className="underline" href={`/profile/${p.username}`}>View my public profile</Link></p>}
+      {p?.username && <p className="px-5 pb-4 text-center"><Link className="btn" href={`/profile/${p.username}`}><Eye className="size-4" />View my public profile</Link></p>}
       <DeleteAccount />
     </>
   );

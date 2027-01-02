@@ -1,3 +1,4 @@
+import { LogIn } from "lucide-react";
 import Link from "next/link";
 import { register } from "@/app/actions";
 import { Captcha } from "@/components/captcha";
@@ -15,7 +16,7 @@ export default async function Page({ searchParams }: Search) {
       ))}
       <Age />
       <Captcha />
-      <p>Already have an account? <Link className="underline" href="/login">Log in</Link></p>
+      <p><Link className="btn w-full" href="/login"><LogIn className="size-4" />Already have an account? Log in</Link></p>
     </Form>
   );
 }

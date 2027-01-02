@@ -1,11 +1,12 @@
 "use client";
+import { Check, MessageCircle, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Sponsor } from "@/components/sponsor";
 import { createClient } from "@/lib/supabase/client";
 
 type Friend = { id: string; username: string | null; status: "friend" | "incoming" | "outgoing"; unread: number };
-const btn = "rounded-lg border border-line px-3 py-1";
+const btn = "btn";
 
 export default function Page() {
   const [db] = useState(createClient);
@@ -39,10 +40,10 @@ export default function Page() {
         {list?.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center gap-2 py-3">
             <span className="mr-auto">{f.username ?? `User ${f.id.slice(0, 6)}`}{busy === f.id && " (working...)"}</span>
-            {f.status === "friend" && <Link className={btn} href={`/messages/${f.id}`}>Message{f.unread > 0 ? ` (${f.unread} new)` : ""}</Link>}
-            {f.status === "incoming" && <button disabled={busy === f.id} className={`${btn} disabled:opacity-50`} onClick={() => act(f.id, "accept")}>Accept</button>}
+            {f.status === "friend" && <Link className={btn} href={`/messages/${f.id}`}><MessageCircle className="size-4" />Message{f.unread > 0 ? ` (${f.unread} new)` : ""}</Link>}
+            {f.status === "incoming" && <button disabled={busy === f.id} className={`${btn} disabled:opacity-50`} onClick={() => act(f.id, "accept")}><Check className="size-4" />Accept</button>}
             {f.status === "outgoing" && <span className="text-sm text-muted">Request sent</span>}
-            <button disabled={busy === f.id} className={`${btn} disabled:opacity-50`} onClick={() => act(f.id, "remove")}>{f.status === "incoming" ? "Reject" : f.status === "outgoing" ? "Cancel" : "Remove"}</button>
+            <button disabled={busy === f.id} className={`${btn} disabled:opacity-50`} onClick={() => act(f.id, "remove")}><X className="size-4" />{f.status === "incoming" ? "Reject" : f.status === "outgoing" ? "Cancel" : "Remove"}</button>
           </li>
         ))}
       </ul>

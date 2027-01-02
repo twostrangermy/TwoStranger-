@@ -1,5 +1,5 @@
 "use client";
-import { SkipForward, UserPlus, X } from "lucide-react";
+import { Check, Circle, LogIn, MessageCircle, Send, SkipForward, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Menu } from "@/components/menu";
@@ -255,7 +255,7 @@ export function Chat({ me }: { me: Me }) {
         <Link href="/" aria-label="Home"><Image unoptimized={!!(matched && partner?.avatar)} referrerPolicy="no-referrer" src={(matched && partner?.avatar) || "/logo.png"} alt="" width={40} height={40} className={`size-10 object-cover ${matched && partner?.avatar ? "rounded-full" : ""}`} /></Link>
         <div className="mr-auto min-w-0">
           <p className="truncate font-semibold">{matched ? `${flag(partner?.country)} ${partner?.name ?? "Stranger"}` : "TwoStranger.my"}</p>
-          <p className="truncate text-xs text-muted">{state === "chatting" ? typing ? <span className="text-primary">typing...</span> : <><span className="text-success">●</span> Online{country ? ` from ${country}` : ""}</> : state === "ended" ? "Disconnected" : state === "searching" ? "Searching..." : "Ready to chat"}</p>
+          <p className="truncate text-xs text-muted">{state === "chatting" ? typing ? <span className="text-primary">typing...</span> : <><Circle className="mr-1 inline size-2 fill-current text-success" />Online{country ? ` from ${country}` : ""}</> : state === "ended" ? "Disconnected" : state === "searching" ? "Searching..." : "Ready to chat"}</p>
         </div>
         {matched && <>
           <button type="button" aria-label="Add friend" disabled={busy || asked} className={`rounded-full border border-line p-2 disabled:opacity-40 ${messages.length >= 8 && !asked ? "animate-pulse bg-primary-strong text-white" : ""}`} onClick={addFriend}><UserPlus className="size-5" /></button>
@@ -288,14 +288,14 @@ export function Chat({ me }: { me: Me }) {
                 <Select name="intent" label="Looking for" options={intents} value={prefs.looking_for ?? undefined} empty="Not sure yet" />
               </div>
             </details>
-            <button className="w-full rounded-full bg-primary-strong py-3 font-semibold text-white">Start chat</button>
+            <button className="w-full rounded-full bg-primary-strong py-3 font-semibold text-white"><MessageCircle className="mr-2 inline size-5" />Start chat</button>
           </form>
         )}
         {state === "searching" && (
           <div className="py-16 text-center">
             <Image src="/logo.png" alt="" width={80} height={80} className="mx-auto animate-pulse" />
             <p className="my-4">Finding a stranger...</p>
-            <button className={btn} onClick={async () => { await drop(); setState("idle"); }}>Cancel</button>
+            <button className={btn} onClick={async () => { await drop(); setState("idle"); }}><X className="mr-1 inline size-4" />Cancel</button>
           </div>
         )}
         {matched && messages.map((m, i) => (
@@ -309,9 +309,9 @@ export function Chat({ me }: { me: Me }) {
           <div className="rise rounded-2xl border border-primary bg-surface p-3 text-sm">
             <p className="font-semibold">{partner?.name ?? "The stranger"} sent you a friend request</p>
             <p className="mt-2 flex flex-wrap gap-2">
-              <button className={btn} onClick={() => once(async () => { await act("friend"); })}>Accept</button>
-              <a className={btn} href="/register" target="_blank">Sign up</a>
-              <a className={btn} href="/login" target="_blank">Log in</a>
+              <button className={btn} onClick={() => once(async () => { await act("friend"); })}><Check className="mr-1 inline size-4" />Accept</button>
+              <a className={btn} href="/register" target="_blank"><UserPlus className="mr-1 inline size-4" />Sign up</a>
+              <a className={btn} href="/login" target="_blank"><LogIn className="mr-1 inline size-4" />Log in</a>
             </p>
             <p className="mt-1 text-xs text-muted">No account? Sign up with email to keep this request, then press Accept.</p>
           </div>
@@ -335,7 +335,7 @@ export function Chat({ me }: { me: Me }) {
           {reply && (
             <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-primary bg-bg px-3 py-1 text-sm">
               <span className="min-w-0 flex-1 truncate text-muted">Replying to: {reply}</span>
-              <button type="button" aria-label="Cancel reply" onClick={() => setReply("")}>✕</button>
+              <button type="button" aria-label="Cancel reply" onClick={() => setReply("")}><X className="size-4" /></button>
             </div>
           )}
           {state === "chatting" && !messages.some((m) => m.mine) && (
@@ -352,7 +352,7 @@ export function Chat({ me }: { me: Me }) {
                 typed.current = clock();
                 channel.current?.send({ type: "broadcast", event: "typing", payload: {} });
               }} />
-            <button disabled={state !== "chatting"} className="rounded-full bg-primary-strong px-4 text-white disabled:opacity-40">Send</button>
+            <button disabled={state !== "chatting"} aria-label="Send" className="rounded-full bg-primary-strong px-4 text-white disabled:opacity-40"><Send className="size-5" /></button>
           </form>
         </footer>
       )}

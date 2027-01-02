@@ -1,4 +1,5 @@
 "use client";
+import { Check, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { input } from "./form";
@@ -23,7 +24,7 @@ export function UsernameInput({ initial }: { initial: string }) {
         ref={(el) => el?.setCustomValidity(taken ? "This username is not available" : "")}
         onChange={(e) => setValue(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} />
       {value && value !== initial && <span role="status" className={`text-sm ${checked?.free ? "text-success" : "text-muted"} ${taken ? "!text-red-500" : ""}`}>
-        {!valid ? "Use 3 to 20 letters, numbers or _" : !checked ? "Checking..." : checked.free ? "✓ Available" : "✗ Not available"}
+        {!valid ? "Use 3 to 20 letters, numbers or _" : !checked ? "Checking..." : checked.free ? <><Check className="mr-1 inline size-4" />Available</> : <><X className="mr-1 inline size-4" />Not available</>}
       </span>}
     </label>
   );

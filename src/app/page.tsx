@@ -1,3 +1,4 @@
+import { CircleHelp } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -39,7 +40,7 @@ export default function Home() {
           <p className="mt-5 text-lg text-muted">Meet new people by text from Malaysia, Bangladesh and around the world. For adults 18 and over.</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/chat" className={cta}>Start chatting</Link>
-            <Link href="/how-it-works" className="underline">How it works</Link>
+            <Link href="/how-it-works" className="btn !px-6 !py-3"><CircleHelp className="size-4" />How it works</Link>
           </div>
         </div>
         <HeroChat />

@@ -1,4 +1,5 @@
 "use client";
+import { Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -19,11 +20,11 @@ export function DeleteAccount() {
   }
   return (
     <div className="mx-auto max-w-md px-5 pb-10">
-      {state === "" ? <button className="w-full rounded-2xl border border-red-500/40 py-3 text-sm text-red-500" onClick={() => setState("confirm")}>Delete my account</button> : (
+      {state === "" ? <button className="btn w-full !border-red-500/40 !py-3 text-red-500" onClick={() => setState("confirm")}><Trash2 className="size-4" />Delete my account</button> : (
         <div className="rounded-lg border border-line p-3">
           <p>This permanently deletes your profile, messages and saved chats. Reports may be kept.</p>
           <button disabled={state === "busy"} className="mt-2 rounded-lg bg-red-600 px-3 py-2 text-white disabled:opacity-60" onClick={remove}>{state === "busy" ? "Deleting..." : "Yes, delete"}</button>
-          <button className="ml-3 underline" onClick={() => setState("")}>Cancel</button>
+          <button className="btn ml-3" onClick={() => setState("")}><X className="size-4" />Cancel</button>
           {state === "failed" && <p role="status">Could not delete. Contact support.</p>}
         </div>
       )}

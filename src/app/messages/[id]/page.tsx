@@ -1,4 +1,5 @@
 "use client";
+import { ArrowLeft, Circle, Send } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -66,8 +67,8 @@ function Conversation() {
   return (
     <main className="mx-auto max-w-2xl px-5 py-8">
       <Sponsor placement="banner" />
-      <Link href="/friends" className="underline">Back to friends</Link>
-      <p className="mt-3 text-sm text-muted">{online ? <><span className="text-success">●</span> Online in this chat</> : "Not in this chat right now"}</p>
+      <Link href="/friends" className="btn"><ArrowLeft className="size-4" />Back to friends</Link>
+      <p className="mt-3 text-sm text-muted">{online ? <><Circle className="mr-1 inline size-2 fill-current text-success" />Online in this chat</> : "Not in this chat right now"}</p>
       <div className="mt-2 h-[55vh] space-y-2 overflow-y-auto rounded-lg border border-line p-3">
         {messages.map((m) => (
           <p key={m.id} className={`w-fit max-w-[85%] break-words rounded-2xl px-3 py-2 ${m.sender !== id ? "ml-auto bg-primary-strong text-white" : "bg-surface"}`}>
@@ -84,7 +85,7 @@ function Conversation() {
           typed.current = e.timeStamp;
           room.current?.send({ type: "broadcast", event: "typing", payload: {} });
         }} className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3" />
-        <button className="rounded-lg border border-line px-3 py-2">Send</button>
+        <button aria-label="Send" className="btn btn-primary"><Send className="size-5" /></button>
       </form>
     </main>
   );

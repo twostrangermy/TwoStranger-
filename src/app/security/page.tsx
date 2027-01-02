@@ -1,4 +1,5 @@
 "use client";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -47,7 +48,7 @@ export default function Page() {
   return (
     <main className="mx-auto min-h-[60vh] max-w-md space-y-4 px-5 py-10 text-center">
       <h1 className="text-3xl font-bold">2-step login</h1>
-      {enabled && <p className="rounded-2xl border border-line bg-surface p-4">✓ This session is verified. <Link className="underline" href="/profile">Back to profile</Link></p>}
+      {enabled && <p className="rounded-2xl border border-line bg-surface p-4"><ShieldCheck className="mx-auto mb-2 size-8 text-success" />This session is verified. <Link className="btn mt-3" href="/profile"><ArrowLeft className="size-4" />Back to profile</Link></p>}
       {!enabled && !setup && !note && <button onClick={start} className="w-full rounded-full bg-primary-strong py-3 font-semibold text-white">Set up with an authenticator app</button>}
       {setup?.qr && <>
         <p>Scan this in Google Authenticator, or type the key below into the app.</p>
