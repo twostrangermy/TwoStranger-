@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Dashboard, sections, type Data } from "../dashboard";
+import { Dashboard, type Data } from "../dashboard";
+import { sections } from "../sections";
 
 export const metadata = { title: "Admin", robots: { index: false } };
 

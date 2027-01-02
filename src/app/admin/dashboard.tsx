@@ -1,10 +1,12 @@
 "use client";
-import { Bell, ChartColumn, Flag, LayoutDashboard, Megaphone, Menu, MessagesSquare, PanelLeft, Settings, UserCheck, Users } from "lucide-react";
+import { Bell, Menu, PanelLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { flag } from "@/lib/options";
 import { adminAct } from "./actions";
+import { Broadcasts } from "./broadcasts";
+import { sections } from "./sections";
 import { Sponsors } from "./sponsors";
 
 type User = { id: string; email: string | null; username: string | null; name: string | null; country: string | null; guest: boolean; created: string; last: string | null; avatar: string | null; admin: boolean; ban: string | null };
@@ -17,7 +19,6 @@ export type Data = {
   logs: { action: string; target: string | null; created: string }[];
   settings: { announcement: string; chat_open: boolean; guests_allowed: boolean };
 };
-export const sections = [["overview", "Overview", LayoutDashboard], ["users", "Users", Users], ["accounts", "Accounts", UserCheck], ["chats", "Live Chats", MessagesSquare], ["reports", "Reports", Flag], ["sponsors", "Sponsors", Megaphone], ["announcements", "Announcements", Bell], ["analytics", "Analytics", ChartColumn], ["settings", "Settings", Settings]] as const;
 
 const card = "rounded-xl border border-line bg-surface p-4 shadow-sm";
 const button = "rounded-lg border border-line bg-surface px-3 py-1.5 text-sm hover:bg-bg disabled:opacity-40";
@@ -192,6 +193,8 @@ export function Dashboard({ data, section, email, query, today }: { data: Data; 
             </Table>
             {list("Moderation history", data.logs.slice(0, 20).map((l) => [`${l.action} ${short(l.target)}`, day(l.created)]))}
           </>}
+
+          {section === "notifications" && <Broadcasts users={data.users.map((u) => ({ id: u.id, label: `${who(u)} · ${u.email ?? u.id.slice(0, 8)}` }))} />}
 
           {section === "sponsors" && <div className={card}><Sponsors /></div>}
 
