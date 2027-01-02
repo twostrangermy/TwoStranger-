@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { flag } from "../src/lib/options";
-import { icebreakers, isBlocked } from "../src/lib/safety";
+import { openers, replies } from "../src/lib/quick";
+import { languages } from "../src/lib/options";
+import { isBlocked } from "../src/lib/safety";
 
 describe("chat filter", () => {
   it.each(["visit https://bad.example", "go to scam.com", "call 012-345 6789"])("blocks %s", (text) => expect(isBlocked(text)).toBe(true));
   it.each(["Hello, how are you?", "I am 25 years old", "কেমন আছেন?"])("allows %s", (text) => expect(isBlocked(text)).toBe(false));
-  it("never blocks a quick message", () => expect(icebreakers.filter(isBlocked)).toEqual([]));
+  it("never blocks a quick message or suggestion", () => {
+    const asked = ["hi", "how are you", "where are you from", "your name", "how old", "wyd", "food", "bye", "i am fine", "salam", "xyz"];
+    const all = languages.flatMap(([l]) => [...openers(l), ...asked.flatMap((m) => replies(m, l, "BD"))]);
+    expect(all.filter(isBlocked)).toEqual([]);
+  });
+  it("answers in the chosen language only", () => {
+    expect(replies("কেমন আছেন", "Bangla")[0]).toBe("আমি ভালো আছি আলহামদুলিল্লাহ, আপনি কেমন আছেন?");
+    expect(replies("how are you?", "Malay")[0]).toContain("Khabar baik");
+    expect(replies("Where are you from?", "English", "MY")[0]).toBe("I'm from Malaysia. And you?");
+  });
 });
 
 describe("country flag", () => {

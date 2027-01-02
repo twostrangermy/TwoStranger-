@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Select } from "@/components/select";
 import { countries, flag, interests, languages } from "@/lib/options";
-import { clock, icebreakers, intents, isBlocked } from "@/lib/safety";
+import { clock, intents, isBlocked } from "@/lib/safety";
 import { play, toggleMute } from "@/lib/sound";
 import { Sponsor } from "@/components/sponsor";
 import { ChatSidebar } from "@/components/chat-sidebar";
@@ -16,7 +16,8 @@ import { Bubble, reactions, type Msg } from "@/components/bubble";
 import { ChatMenu } from "@/components/chat-menu";
 import { createClient } from "@/lib/supabase/client";
 import { Invite } from "@/components/invite";
-import { todaysQuestion } from "@/lib/daily";
+import { hasQuestion, todaysQuestion } from "@/lib/daily";
+import { openers, replies } from "@/lib/quick";
 
 type Partner = { avatar: string | null; name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[]; looking_for: string | null };
 export type Me = { country?: string | null; languages?: string[]; interests?: string[]; looking_for?: string | null };
@@ -253,6 +254,10 @@ export function Chat({ me }: { me: Me }) {
 
   const saved = [countries.find(([v]) => v === prefs.country)?.[1], prefs.languages?.[0], prefs.interests?.[0], intents.find(([v]) => v === prefs.looking_for)?.[1]].filter(Boolean);
   const lastMine = messages.map((m) => m.mine).lastIndexOf(true);
+  const language = prefs.languages?.[0];
+  const last = messages.at(-1);
+  // Openers before anyone writes, then answers to whatever the stranger said last.
+  const suggestions = !last ? [...openers(language), ...(hasQuestion(language) ? [todaysQuestion(language)] : [])] : last.mine ? [] : replies(last.text, language, prefs.country);
   async function addFriend() {
     setAsked(true);
     await once(() => act("friend"));
@@ -307,7 +312,7 @@ export function Chat({ me }: { me: Me }) {
               </div>
             </details>
             <button className="w-full rounded-full bg-primary-strong py-3 font-semibold text-white"><MessageCircle className="mr-2 inline size-5" />Start chat</button>
-            <p className="rounded-2xl bg-primary/15 p-3 text-sm"><b>Today’s question:</b> {todaysQuestion()}</p>
+            <p className="rounded-2xl bg-primary/15 p-3 text-sm"><b>Today’s question:</b> {todaysQuestion(language)}</p>
             <Invite />
           </form>
         )}
@@ -358,9 +363,9 @@ export function Chat({ me }: { me: Me }) {
               <button type="button" aria-label="Cancel reply" onClick={() => setReply("")}><X className="size-4" /></button>
             </div>
           )}
-          {state === "chatting" && !messages.some((m) => m.mine) && (
+          {state === "chatting" && suggestions.length > 0 && (
             <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
-              {[todaysQuestion(), ...icebreakers].map((t) => <button key={t} type="button" className={`${btn} rounded-full`} onClick={() => deliver(t)}>{t}</button>)}
+              {suggestions.map((t) => <button key={t} type="button" className={`${btn} rounded-full`} onClick={() => deliver(t)}>{t}</button>)}
             </div>
           )}
           <form onSubmit={send} className="flex gap-2">
