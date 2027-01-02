@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Sponsor } from "@/components/sponsor";
 import { HeroChat } from "@/components/hero-chat";
 import { Stories } from "@/components/story";
+import { Demos } from "@/components/demos";
 
 export const metadata: Metadata = {
   title: { absolute: "Random Chat with Strangers | Anonymous Chat Malaysia & Bangladesh | TwoStranger.my" },
@@ -55,6 +56,7 @@ export default function Home() {
       </section>
       <Cards title="How it works" items={steps} numbered />
       <Stories />
+      <Demos />
       <Sponsor placement="native" />
       <Cards title="What you can do" items={features} />
       <Cards title="Advice for a good chat" items={tips} />

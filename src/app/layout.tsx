@@ -49,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link className="py-2" href="/privacy">Privacy</Link>
               <Link className="py-2" href="/terms">Terms</Link>
               <Link className="py-2" href="/safety">Safety</Link>
+              <Link className="py-2" href="/blog">Blog</Link>
               <Link className="py-2" href="/about">About us</Link>
               <Link className="py-2" href="/help">Help</Link>
               <Link className="py-2" href="/contact">Contact</Link>

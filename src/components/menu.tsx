@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookOpen, ChevronRight, CircleHelp, FileText, Home, Info, Lock, LogIn, LogOut, Megaphone, Menu as Bars, MessageCircle, Settings, Shield, ShieldCheck, User, UserPlus, Users, X } from "lucide-react";
+import { Bell, BookOpen, ChevronRight, CircleHelp, FileText, Home, Info, Lock, LogIn, LogOut, Megaphone, Menu as Bars, MessageCircle, Settings, Shield, ShieldCheck, User, UserPlus, Users, X, Newspaper } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
@@ -35,7 +35,7 @@ export function Menu()  {
     ["My account", who.member
       ? [["/profile", "My profile", User], ["/friends", "Friends", Users], ["/saved", "Saved chats", BookOpen], ["/notifications", "Notifications", Bell], ["/security", "2-step login", ShieldCheck], ["/settings", "Settings", Settings], ...(who.admin ? [["/admin", "Admin panel", ShieldCheck] as Item] : [])]
       : [["/login", "Log in", LogIn], ["/register", "Create account", UserPlus]]],
-    ["Help and legal", [["/how-it-works", "How it works", BookOpen], ["/sponsor", "Sponsor us", Megaphone], ["/about", "About us", Info], ["/help", "Help", CircleHelp], ["/contact", "Contact us", MessageCircle], ["/safety", "Safety", Shield], ["/privacy", "Privacy Policy", Lock], ["/terms", "Terms of Use", FileText]]],
+    ["Help and legal", [["/how-it-works", "How it works", BookOpen], ["/sponsor", "Sponsor us", Megaphone], ["/blog", "Blog", Newspaper], ["/about", "About us", Info], ["/help", "Help", CircleHelp], ["/contact", "Contact us", MessageCircle], ["/safety", "Safety", Shield], ["/privacy", "Privacy Policy", Lock], ["/terms", "Terms of Use", FileText]]],
   ];
 
   async function logout() {
