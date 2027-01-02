@@ -61,3 +61,25 @@ html, body { overscroll-behavior-y: none; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold transition active:scale-95 disabled:opacity-40; }
   .btn-primary { @apply border-transparent bg-primary-strong text-white; }
 }
+
+.radar { position: relative; display: grid; place-items: center; width: 14rem; height: 14rem; }
+.radar i, .radar b { position: absolute; inset: 0; border-radius: 9999px; }
+.radar i { border: 2px solid #8b5cf6; opacity: .25; }
+.radar i:nth-child(2) { inset: 2rem; } .radar i:nth-child(3) { inset: 4rem; }
+.radar b { background: conic-gradient(transparent 70%, #8b5cf666); }
+.radar img { position: relative; border-radius: 1rem; }
+.orbit { position: absolute; inset: 1rem; }
+.orbit em { position: absolute; font-style: normal; font-size: 1.6rem; }
+.orbit em:nth-child(1) { top: -.5rem; left: 45%; } .orbit em:nth-child(2) { bottom: 1rem; left: 0; } .orbit em:nth-child(3) { bottom: 1rem; right: 0; }
+.scene { display: flex; justify-content: space-around; align-items: center; height: 11rem; border: 1px solid var(--line); border-radius: 1.5rem; background: linear-gradient(135deg, #8b5cf622, #0ea5e922); }
+.scene span { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 9999px; background: var(--surface); border: 1px solid var(--line); color: #8b5cf6; box-shadow: 0 8px 24px #8b5cf633; }
+@media (prefers-reduced-motion: no-preference) {
+  .radar i { animation: ping-ring 2.4s ease-out infinite; }
+  .radar i:nth-child(2) { animation-delay: .6s; } .radar i:nth-child(3) { animation-delay: 1.2s; }
+  .radar b, .orbit { animation: spin 3s linear infinite; }
+  .orbit { animation-duration: 9s; }
+  .scene span { animation: float 3s ease-in-out infinite; }
+  .scene span:nth-child(2) { animation-delay: .5s; } .scene span:nth-child(3) { animation-delay: 1s; }
+}
+@keyframes ping-ring { 0% { transform: scale(.7); opacity: .7; } 100% { transform: scale(1.15); opacity: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }

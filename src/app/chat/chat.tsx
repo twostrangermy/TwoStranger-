@@ -16,6 +16,7 @@ import { Bubble, reactions, type Msg } from "@/components/bubble";
 import { ChatMenu } from "@/components/chat-menu";
 import { createClient } from "@/lib/supabase/client";
 import { Invite } from "@/components/invite";
+import { Searching } from "@/components/searching";
 import { hasQuestion, todaysQuestion } from "@/lib/daily";
 import { openers, replies } from "@/lib/quick";
 
@@ -334,8 +335,7 @@ export function Chat({ me }: { me: Me }) {
         )}
         {state === "searching" && (
           <div className="py-16 text-center">
-            <Image src="/logo.png" alt="" width={80} height={80} className="mx-auto animate-pulse" />
-            <p className="my-4">Finding a stranger...</p>
+            <Searching />
             <button className={btn} onClick={async () => { await drop(); setState("idle"); }}><X className="mr-1 inline size-4" />Cancel</button>
           </div>
         )}
