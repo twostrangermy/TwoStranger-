@@ -1,3 +1,4 @@
+import { OnlineCount } from "@/components/online-count";
 import { CircleHelp } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -42,6 +43,8 @@ export default function Home() {
             <Link href="/chat" className={cta}>Start chatting</Link>
             <Link href="/how-it-works" className="btn !px-6 !py-3"><CircleHelp className="size-4" />How it works</Link>
           </div>
+          <OnlineCount />
+          <p className="mt-4 flex gap-4 text-sm"><Link className="underline" href="/bn" lang="bn">বাংলা</Link><Link className="underline" href="/ms" lang="ms">Bahasa Melayu</Link></p>
         </div>
         <HeroChat />
       </section>

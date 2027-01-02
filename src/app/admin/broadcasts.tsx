@@ -28,6 +28,8 @@ export function Broadcasts({ users }: { users: { id: string; label: string }[] }
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [info, setInfo] = useState<{ devices: number; sent: Sent[] }>({ devices: 0, sent: [] });
+  const [daily, setDaily] = useState(false);
+  useEffect(() => { db.rpc("admin_daily_hour").then(({ data }) => setDaily(!!data)); }, [db]);
   const load = useCallback(async () => {
     const { data } = await db.rpc("admin_broadcasts");
     if (data) setInfo(data);
@@ -70,6 +72,7 @@ export function Broadcasts({ users }: { users: { id: string; label: string }[] }
       <form className={`${card} space-y-3`} onSubmit={send}>
         <h2 className="font-semibold">Send a notification</h2>
         <p className="text-sm text-muted">{info.devices} device(s) have notifications turned on.</p>
+        <label className="flex gap-2 text-sm"><input type="checkbox" checked={daily} onChange={async (e) => { const { data, error } = await db.rpc("admin_daily_hour", { turn: e.target.checked }); if (!error) setDaily(!!data); }} />Daily chat hour alert (9 PM Malaysia, 7 PM Bangladesh)</label>
         <input name="title" required maxLength={60} placeholder="Title" aria-label="Title" className={field} />
         <textarea name="body" required maxLength={240} rows={3} placeholder="Description" aria-label="Description" className={field} />
         <label className="block text-sm">Picture (optional)<input type="file" accept="image/*" className={`${field} mt-1`} onChange={(e) => pick(e.target.files?.[0] ?? null)} /></label>

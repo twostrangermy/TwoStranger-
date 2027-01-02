@@ -15,6 +15,8 @@ import { AutoNext } from "@/components/auto-next";
 import { Bubble, reactions, type Msg } from "@/components/bubble";
 import { ChatMenu } from "@/components/chat-menu";
 import { createClient } from "@/lib/supabase/client";
+import { Invite } from "@/components/invite";
+import { todaysQuestion } from "@/lib/daily";
 
 type Partner = { avatar: string | null; name: string | null; bio: string | null; country: string | null; languages: string[]; interests: string[]; looking_for: string | null };
 export type Me = { country?: string | null; languages?: string[]; interests?: string[]; looking_for?: string | null };
@@ -67,7 +69,7 @@ export function Chat({ me }: { me: Me }) {
     await db.rpc("leave_chat");
   }
 
-  async function connect(id: string, mine: number) {
+  async function connect(id: string, mine: number, patience = 20000) {
     await db.realtime.setAuth();
     if (mine !== run.current) return;
     let met = false;
@@ -81,7 +83,7 @@ export function Chat({ me }: { me: Me }) {
       setNote(why); setState("ended");
       if (localStorage.getItem("match") === "auto") setTimeout(() => { if (mine === run.current) search(); }, 3000);
     };
-    const waiting = setTimeout(() => { if (!met) over("Stranger did not connect. Press Next."); }, 20000);
+    const waiting = setTimeout(() => { if (!met) over("Stranger did not connect. Press Next."); }, patience);
     const c = db.channel(`chat:${id}`, { config: { private: true, broadcast: { ack: true } } });
     channel.current = c;
     self.current = (await db.auth.getSession()).data.session?.user.id ?? "";
@@ -127,7 +129,7 @@ export function Chat({ me }: { me: Me }) {
       });
   }
 
-  async function search() {
+  async function search(patience?: number) {
     setState("searching");
     const dropping = drop();
     const mine = run.current;
@@ -142,7 +144,7 @@ export function Chat({ me }: { me: Me }) {
       const { data, error } = await db.rpc("find_match", filters.current);
       if (mine !== run.current) return;
       if (error) { setNote(`Cannot start: ${error.message}`); setState("idle"); return; }
-      if (data) { sid.current = data; await connect(data, mine); return; }
+      if (data) { sid.current = data; await connect(data, mine, patience); return; }
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
@@ -152,6 +154,22 @@ export function Chat({ me }: { me: Me }) {
     if (channel.current) db.removeChannel(channel.current);
     db.rpc("leave_chat").then();
   }, [db]);
+
+  // Arriving from an invite link, or from the "your friend joined" notification.
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      const code = localStorage.getItem("invite");
+      localStorage.removeItem("invite");
+      if (code) {
+        const { data } = await db.rpc("accept_invite", { invite: code });
+        if (data) search(180000);
+        else setNote("That invite cannot start a chat right now.");
+      } else if (new URLSearchParams(window.location.search).has("join")) search(60000);
+    }, 0);
+    return () => clearTimeout(timer);
+    // Runs once when the chat opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function deliver(text: string) {
     if (!text || !channel.current || clock() - sent.current < 700) return false;
@@ -289,6 +307,8 @@ export function Chat({ me }: { me: Me }) {
               </div>
             </details>
             <button className="w-full rounded-full bg-primary-strong py-3 font-semibold text-white"><MessageCircle className="mr-2 inline size-5" />Start chat</button>
+            <p className="rounded-2xl bg-primary/15 p-3 text-sm"><b>Today’s question:</b> {todaysQuestion()}</p>
+            <Invite />
           </form>
         )}
         {state === "searching" && (
@@ -322,7 +342,7 @@ export function Chat({ me }: { me: Me }) {
           <div className="rise flex items-center gap-2 rounded-2xl border border-line bg-surface p-3 text-sm"><span className="flex-1">Enjoying the chat? Send a friend request.</span><button className="rounded-full bg-primary-strong px-3 py-1.5 font-semibold text-white" onClick={addFriend}>Add friend</button><button aria-label="Not now" onClick={() => setAsked(true)}><X className="size-4" /></button></div>
         )}
         {state === "ended" && (
-          <div className="rise space-y-3 py-6 text-center"><p className="text-muted">The stranger has left or the chat ended.</p><button className="inline-flex items-center gap-2 rounded-full bg-primary-strong px-7 py-3 font-semibold text-white" onClick={search}><SkipForward className="size-5" />Next stranger</button></div>
+          <div className="rise space-y-3 py-6 text-center"><p className="text-muted">The stranger has left or the chat ended.</p><button className="inline-flex items-center gap-2 rounded-full bg-primary-strong px-7 py-3 font-semibold text-white" onClick={() => search()}><SkipForward className="size-5" />Next stranger</button></div>
         )}
         {note && <p role="status" className="text-center text-sm text-muted">{note}</p>}
         {busy && <p role="status" className="animate-pulse text-center text-sm text-muted">Please wait...</p>}
@@ -340,11 +360,11 @@ export function Chat({ me }: { me: Me }) {
           )}
           {state === "chatting" && !messages.some((m) => m.mine) && (
             <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto whitespace-nowrap text-sm">
-              {icebreakers.map((t) => <button key={t} type="button" className={`${btn} rounded-full`} onClick={() => deliver(t)}>{t}</button>)}
+              {[todaysQuestion(), ...icebreakers].map((t) => <button key={t} type="button" className={`${btn} rounded-full`} onClick={() => deliver(t)}>{t}</button>)}
             </div>
           )}
           <form onSubmit={send} className="flex gap-2">
-            <button type="button" className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={state === "searching"} onClick={search}><SkipForward className="size-4" />Next</button>
+            <button type="button" className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={state === "searching"} onClick={() => search()}><SkipForward className="size-4" />Next</button>
             <input name="text" maxLength={500} autoComplete="off" aria-label="Message" disabled={state !== "chatting"} placeholder={state === "chatting" ? "Type a message" : state === "searching" ? "Connecting..." : "Chat ended"}
               className="min-w-0 flex-1 rounded-full border border-line bg-bg px-4 py-2 disabled:opacity-50"
               onChange={() => {

@@ -16,10 +16,10 @@ export async function proxy(request: NextRequest) {
     },
   });
   const { data } = await supabase.auth.getClaims();
-  if (!data && request.nextUrl.pathname.match(/^\/(profile|friends|messages|notifications)/)) {
+  if (!data && request.nextUrl.pathname.match(/^\/(profile|edit-profile|friends|messages|notifications)/)) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return response;
 }
 
-export const config = { matcher: ["/chat", "/profile", "/start", "/login", "/register", "/admin/:path*", "/reset-password", "/forgot-password", "/friends", "/security", "/notifications", "/messages/:path*"] };
+export const config = { matcher: ["/chat", "/profile", "/edit-profile", "/start", "/login", "/register", "/admin/:path*", "/reset-password", "/forgot-password", "/friends", "/security", "/notifications", "/messages/:path*"] };

@@ -77,7 +77,7 @@ export async function logout() {
 
 export async function saveProfile(form: FormData) {
   const input = profile.safeParse(Object.fromEntries(form));
-  if (!input.success) fail("/profile", "Check the fields. Username: 3 to 20 lowercase letters, numbers or _.");
+  if (!input.success) fail("/edit-profile", "Check the fields. Username: 3 to 20 lowercase letters, numbers or _.");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -89,7 +89,7 @@ export async function saveProfile(form: FormData) {
     is_public: form.get("is_public") === "on",
     updated_at: new Date().toISOString(),
   }).eq("id", user.id);
-  if (error) fail("/profile", error.code === "23505" ? "That username is taken." : "Could not save your profile.");
+  if (error) fail("/edit-profile", error.code === "23505" ? "That username is taken." : "Could not save your profile.");
   fail("/profile", "Profile saved.");
 }
 

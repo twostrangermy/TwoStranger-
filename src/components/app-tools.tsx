@@ -45,6 +45,7 @@ export function Background() {
         await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription().then((s) => s?.unsubscribe());
         return;
       }
+      if (!document.hidden) db.rpc("heartbeat").then();
       if (window.Notification && "PushManager" in window) {
         setAsk(Notification.permission === "default" && !localStorage.getItem("push-later"));
         if (Notification.permission === "granted" && synced !== user.id) {
