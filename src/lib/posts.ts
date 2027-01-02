@@ -1,4 +1,4 @@
-export type Post = { slug: string; title: string; summary: string; date: string; lang?: string; sections: [string, string][] };
+export type Post = { slug: string; title: string; summary: string; date: string; lang?: string; image?: string; sections: [string, string][] };
 
 export const posts: Post[] = [
   { slug: "stay-safe-chatting-with-strangers", title: "How to stay safe when chatting with strangers", summary: "Simple habits that protect your privacy in anonymous chat.", date: "2027-01-02", sections: [

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { flag } from "@/lib/options";
 import { adminAct } from "./actions";
+import { Blog } from "./blog";
 import { Broadcasts } from "./broadcasts";
 import { sections } from "./sections";
 import { Sponsors } from "./sponsors";
@@ -194,6 +195,7 @@ export function Dashboard({ data, section, email, query, today }: { data: Data; 
             {list("Moderation history", data.logs.slice(0, 20).map((l) => [`${l.action} ${short(l.target)}`, day(l.created)]))}
           </>}
 
+          {section === "blog" && <Blog />}
           {section === "notifications" && <Broadcasts users={data.users.map((u) => ({ id: u.id, label: `${who(u)} · ${u.email ?? u.id.slice(0, 8)}` }))} />}
 
           {section === "sponsors" && <div className={card}><Sponsors /></div>}

@@ -2,23 +2,13 @@
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { countries } from "@/lib/options";
+import { shrink } from "@/lib/shrink";
 import { createClient } from "@/lib/supabase/client";
 
 type Sent = { id: number; title: string; body: string; audience: string; devices: number; created: string };
 const field = "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm";
 const card = "rounded-xl border border-line bg-surface p-4 shadow-sm";
 const audiences = [["all", "Everyone"], ["registered", "Registered users"], ["guests", "Guests"], ["country", "One country"], ["user", "One user"]];
-
-// Phone photos are large, so shrink them to a JPEG before uploading.
-async function shrink(file: File) {
-  const photo = await createImageBitmap(file);
-  const scale = Math.min(1, 1200 / Math.max(photo.width, photo.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(photo.width * scale);
-  canvas.height = Math.round(photo.height * scale);
-  canvas.getContext("2d")!.drawImage(photo, 0, 0, canvas.width, canvas.height);
-  return new Promise<Blob>((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail()), "image/jpeg", 0.8));
-}
 
 export function Broadcasts({ users }: { users: { id: string; label: string }[] }) {
   const [db] = useState(createClient);
