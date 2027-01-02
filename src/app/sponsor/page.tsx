@@ -1,57 +1,72 @@
 "use client";
+import { LogIn, Mail, Megaphone, Send, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Select } from "@/components/select";
 import { createClient } from "@/lib/supabase/client";
 
-const field = "w-full rounded-xl border border-line bg-surface px-3 py-2";
-type Row = { id: number; title: string; status: string };
+const field = "mt-1 w-full rounded-xl border border-line bg-bg px-3 py-2";
+const email = "twostranger.my@gmail.com";
+type Row = { id: number; budget: string; days: number; status: string };
+const labels: Record<string, string> = { new: "Waiting", contacted: "We contacted you", closed: "Closed" };
 
 export default function Page() {
   const [db] = useState(createClient);
-  const [user, setUser] = useState<string | null | undefined>(undefined);
+  const [member, setMember] = useState<boolean>();
   const [rows, setRows] = useState<Row[]>([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     const u = (await db.auth.getSession()).data.session?.user;
-    setUser(u && !u.is_anonymous ? u.id : null);
-    if (u) setRows(((await db.from("sponsor_applications").select("id, title, status").eq("user_id", u.id).order("id", { ascending: false })).data ?? []) as Row[]);
+    setMember(!!u && !u.is_anonymous);
+    if (u) setRows(((await db.from("sponsor_requests").select("id, budget, days, status").eq("user_id", u.id).order("id", { ascending: false })).data ?? []) as Row[]);
   }, [db]);
   useEffect(() => { const t = setTimeout(load, 0); return () => clearTimeout(t); }, [load]);
 
-  async function apply(e: React.FormEvent<HTMLFormElement>) {
+  async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget, f = new FormData(form), file = f.get("image") as File;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 1048576) return setNote("Use a JPG, PNG or WebP image under 1 MB.");
-    setBusy(true); setNote("Sending...");
-    const path = `applications/${user}/${crypto.randomUUID()}.${file.type.split("/")[1]}`;
-    const up = await db.storage.from("sponsors").upload(path, file);
+    const form = e.currentTarget, f = new FormData(form);
     const get = (k: string) => String(f.get(k)).trim();
-    const error = up.error ?? (await db.from("sponsor_applications").insert({ placement: get("placement"), title: get("title"), body: get("body"), button: get("button") || "Learn more", url: get("url"), image_path: path })).error;
+    setBusy(true); setNote("Sending...");
+    const { error } = await db.from("sponsor_requests").insert({ name: get("name"), contact: get("contact"), budget: get("budget"), days: Number(get("days")), message: get("message") });
     setBusy(false);
-    if (error) return setNote(error.message.includes("pending") ? "You already have 3 applications waiting." : "Could not send. The link must start with https://");
-    form.reset(); setNote("Sent. An admin will review it."); load();
+    if (error) return setNote(error.message.includes("too many") ? "You already sent a request. We will contact you." : "Could not send. Please check the fields.");
+    form.reset(); setNote("Request sent. We will contact you."); load();
   }
 
   return (
-    <main className="mx-auto min-h-[60vh] max-w-md space-y-3 px-5 py-10">
-      <h1 className="text-3xl font-bold">Sponsor TwoStranger</h1>
-      <p className="text-muted">Send us your ad. It appears only after approval. Gambling, lending and adult ads are not accepted.</p>
-      {user === null && <p><Link className="underline" href="/login">Log in</Link> or <Link className="underline" href="/register">create an account</Link> to apply.</p>}
-      {user && (
-        <form onSubmit={apply} className="space-y-3">
-          <Select name="placement" label="Where to show" noEmpty options={[["native", "Home page"], ["banner", "Chat pages"]]} />
-          <label className="block text-sm">Image: home 1200×628, chat 600×600, under 1 MB<input type="file" name="image" required accept="image/jpeg,image/png,image/webp" className={field} /></label>
-          <input name="title" required maxLength={80} placeholder="Title" aria-label="Title" className={field} />
-          <input name="body" maxLength={160} placeholder="Short description" aria-label="Description" className={field} />
-          <input name="button" maxLength={30} placeholder="Button text" aria-label="Button text" className={field} />
-          <input name="url" type="url" required pattern="https://.*" placeholder="https://..." aria-label="Link" className={field} />
-          <button disabled={busy} className="w-full rounded-full bg-primary-strong py-3 font-semibold text-white disabled:opacity-60">{busy ? "Please wait..." : "Send application"}</button>
-        </form>
-      )}
-      {note && <p role="status">{note}</p>}
-      {rows.map((r) => <p key={r.id} className="flex justify-between border-b border-line py-2"><span>{r.title}</span><span className="text-sm text-muted">{r.status}</span></p>)}
+    <main className="mx-auto grid min-h-[60vh] max-w-4xl items-start gap-6 px-5 py-10 md:grid-cols-2">
+      <section className="space-y-4">
+        <Megaphone className="size-10 text-primary" />
+        <h1 className="text-3xl font-bold">Sponsor TwoStranger</h1>
+        <p className="text-muted">Tell us your budget and how long you want to run. We will contact you, agree the details and add your ad ourselves. Gambling, lending and adult ads are not accepted.</p>
+        <p className="text-muted">You can also contact us directly:</p>
+        <a href={`mailto:${email}?subject=Sponsorship`} className="btn"><Mail className="size-4" />{email}</a>
+      </section>
+      <section className="space-y-3 rounded-3xl border border-line bg-surface p-5 shadow-lg">
+        {member === false && (
+          <>
+            <p className="font-semibold">An account is needed to send a request.</p>
+            <div className="flex flex-wrap gap-2">
+              <Link className="btn btn-primary" href="/register"><UserPlus className="size-4" />Create account</Link>
+              <Link className="btn" href="/login"><LogIn className="size-4" />Log in</Link>
+            </div>
+          </>
+        )}
+        {member && (
+          <form onSubmit={send} className="space-y-3 text-sm">
+            <label className="block">Your name or company<input name="name" required minLength={2} maxLength={80} className={field} /></label>
+            <label className="block">Email or WhatsApp number<input name="contact" required minLength={5} maxLength={120} className={field} /></label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">Budget<input name="budget" required maxLength={40} placeholder="RM 200" className={field} /></label>
+              <label className="block">Days<input name="days" type="number" required min={1} max={365} placeholder="30" className={field} /></label>
+            </div>
+            <label className="block">Anything else (optional)<textarea name="message" maxLength={600} rows={3} className={field} /></label>
+            <button disabled={busy} className="btn btn-primary w-full !py-3"><Send className="size-4" />{busy ? "Please wait..." : "Send request"}</button>
+          </form>
+        )}
+        {note && <p role="status" className="text-sm">{note}</p>}
+        {rows.map((r) => <p key={r.id} className="flex justify-between border-t border-line pt-2 text-sm"><span>{r.budget}, {r.days} days</span><span className="text-muted">{labels[r.status]}</span></p>)}
+      </section>
     </main>
   );
 }

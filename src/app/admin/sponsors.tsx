@@ -8,17 +8,19 @@ import { createClient } from "@/lib/supabase/client";
 const field = "w-full rounded-lg border border-line bg-surface px-3 py-2";
 const small = "rounded-lg border border-line px-2 py-1 text-sm";
 
+type Request = { id: number; name: string; contact: string; budget: string; days: number; message: string; status: string };
+
 export function Sponsors() {
   const [db] = useState(createClient);
   const [ads, setAds] = useState<Ad[]>([]);
   const [busy, setBusy] = useState(false);
-  const [waiting, setWaiting] = useState<Ad[]>([]);
+  const [requests, setRequests] = useState<Request[]>([]);
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState("");
   const load = useCallback(async () => {
     const { data } = await db.from("sponsors").select("*").order("id", { ascending: false });
     setAds((data ?? []) as Ad[]);
-    setWaiting(((await db.from("sponsor_applications").select("*").eq("status", "pending").order("id")).data ?? []) as Ad[]);
+    setRequests(((await db.from("sponsor_requests").select("*").order("id", { ascending: false }).limit(50)).data ?? []) as Request[]);
   }, [db]);
   useEffect(() => { const t = setTimeout(load, 0); return () => clearTimeout(t); }, [load]);
 
@@ -37,12 +39,12 @@ export function Sponsors() {
     setBusy(false); setNote(error ? "Could not save. The link must start with https://" : "Sponsor is live.");
   }
 
-  async function review(ad: Ad, approve: boolean) {
-    setBusy(true);
-    const { error } = await db.rpc("review_sponsor", { app_id: ad.id, approve });
-    if (!error && !approve) await db.storage.from("sponsors").remove([ad.image_path]);
-    setNote(error ? "Review failed." : approve ? "Approved and live." : "Rejected.");
-    await load(); setBusy(false);
+  async function answer(id: number, status: string | null) {
+    if (!status && !window.confirm("Delete this request?")) return;
+    const table = db.from("sponsor_requests");
+    const { error } = await (status ? table.update({ status }).eq("id", id) : table.delete().eq("id", id));
+    setNote(error ? "Could not update." : "Updated.");
+    await load();
   }
 
   async function edit(e: React.FormEvent<HTMLFormElement>, id: number) {
@@ -78,13 +80,14 @@ export function Sponsors() {
         <button disabled={busy} className="rounded-lg bg-primary-strong px-4 py-2 font-semibold text-white disabled:opacity-60">{busy ? "Please wait..." : "Add sponsor"}</button>
       </form>
       {note && <p role="status">{note}</p>}
-      {waiting.length > 0 && <h3 className="font-semibold">Waiting for approval</h3>}
-      {waiting.map((ad) => (
-        <div key={ad.id} className="space-y-2 rounded-2xl border border-line p-3">
-          <Image unoptimized src={imageUrl(ad.image_path)} alt="" width={240} height={140} className="max-h-36 w-auto rounded-lg" />
-          <p className="break-all text-sm">{ad.placement}: {ad.title}. {ad.body} [{ad.button}] {ad.url}</p>
-          <button disabled={busy} className={small} onClick={() => review(ad, true)}>Approve</button>{" "}
-          <button disabled={busy} className={small} onClick={() => review(ad, false)}>Reject</button>
+      {requests.length > 0 && <h3 className="font-semibold">Sponsor requests</h3>}
+      {requests.map((r) => (
+        <div key={r.id} className="space-y-2 rounded-2xl border border-line p-3 text-sm">
+          <p className="break-words"><b>{r.name}</b> ({r.status})<br />Contact: {r.contact}<br />Budget: {r.budget}, {r.days} days</p>
+          {r.message && <p className="break-words text-muted">{r.message}</p>}
+          <button className={small} onClick={() => answer(r.id, "contacted")}>Contacted</button>{" "}
+          <button className={small} onClick={() => answer(r.id, "closed")}>Close</button>{" "}
+          <button className={small} onClick={() => answer(r.id, null)}>Delete</button>
         </div>
       ))}
       {ads.map((ad) => (
